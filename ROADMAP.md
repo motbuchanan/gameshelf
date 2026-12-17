@@ -1,7 +1,7 @@
 # Game Shelf: Roadmap
 
 Repo: `motbuchanan/gameshelf` · Live: https://motbuchanan.github.io/gameshelf/
-Last updated: 2026-12-01
+Last updated: 2026-12-16
 
 This file is the single organizing record for the shelf: what each app is,
 what state it's in, what's shipped, and what's next. Update it when a version
@@ -15,6 +15,24 @@ ships or a decision changes. Keep entries short. Status tags:
 ---
 
 ## Shelf-wide
+
+- [x] **Dec 16 2026 New game everywhere (shelf v80)**: standing rule, every game
+  can start a new game mid-play without going back to the shelf. Added a
+  New game button to Battleship, Yahtzee, Pig, Knucklebones, Liar's Dice,
+  Scrabble, Bridge Builders and One Card Left!. It uses the shared
+  "Keep playing / Yes, end this game" check in gamenight.js, then reloads the
+  page onto a fresh player picker (no stale bot timers). Battleship's bar is
+  rebuilt every turn, so New game, Rules, Stats and Sound now stay in it
+  through placement and firing (Rules/Stats used to vanish too), and Play
+  again no longer lands on a dead board (gameOver dropped the #score div;
+  updateBar now skips it if missing). Salon Dash gets a menu button under
+  Sound (works only mid-shift): pauses, Back to work or Start a new game
+  (Day 1, best saved first). Liar's Dice remembers Computer difficulty.
+  Pig, Knucklebones, Scrabble, Bridge: a friendly or tied game counts as over,
+  so New game after the finish doesn't warn. Yahtzee got its missing ghost
+  button style. No CACHE bump: precache list unchanged.
+  Still to look at: Puff pause menu has no restart-room (Map/hub works);
+  AstroMerge has no progress reset; Sorry! restart sits behind Menu, Quit to home.
 
 - [x] **Dec 1 2026 break sweep fixes** (no CACHE bump: precache list unchanged):
   sw.js lets ?vc= version checks go straight to the network and answers

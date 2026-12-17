@@ -69,7 +69,7 @@
 <div id="bar"><a href="index.html">&#8962; Shelf</a><div id="title">Battleship</div><div id="turn"><div id="dot"></div><span id="turnName"></span></div></div>
 <div id="stage"></div>
 <div id="msg"></div>
-<div id="foot"><button class="act" id="mainBtn">New game</button><div id="score"></div></div>
+<div id="foot"><button class="act ghost" id="mainBtn">New game</button><div id="score"></div></div>
 <div class="ov" id="curtain"><h2 id="curTitle"></h2><p id="curText" style="color:#8fb0c8;"></p><button class="act" id="curBtn">I'm ready</button></div>
 <div class="ov" id="overlay"><div id="confetti"></div><div id="ovTrophy">&#127942;</div><h1 id="ovTitle"></h1><p id="ovText"></p><button class="act" id="ovBtn">Play again</button><a href="index.html" style="font-size:14px;padding:9px 16px;border-radius:10px;border:1px solid #2f4d66;background:#0e2235;color:#cfe2f0;text-decoration:none;">Back to shelf</a></div>
 <script src="gamenight.js?v=14"></script>
@@ -110,7 +110,7 @@ function updateBar(side,label){const pc=P[side];document.getElementById("turnNam
   d.style.background="radial-gradient(circle at 35% 30%,"+pc.light+","+pc.main+" 70%,"+pc.dark+")";
   d.style.boxShadow="0 0 0 3px rgba(255,255,255,.15),0 0 14px "+pc.main;
   const g=Store.load();let m=0,kk=0;for(const r of g){if(r.winner===P.A.name)m++;else if(r.winner===P.B.name)kk++;}
-  document.getElementById("score").textContent=P.A.name+" "+m+" \u00b7 "+kk+" "+P.B.name;}
+  const scEl=document.getElementById("score");if(scEl)scEl.textContent=P.A.name+" "+m+" \u00b7 "+kk+" "+P.B.name;}
 function hullClasses(side,key){const s=shipAt(side,key);if(!s)return[];
   const i=s.cells.indexOf(key),n=s.cells.length;
   const horiz=n<2||s.cells[0].split(",")[0]===s.cells[1].split(",")[0]; // same row => horizontal
@@ -185,7 +185,7 @@ function renderPlace(side){phase="place"+side;updateBar(side," places ships");
   const ok=document.createElement("button");ok.className="act";ok.textContent="Lock it in";
   ok.addEventListener("click",()=>{if(side==="A")curtainTo(()=>renderPlace("B"),"Pass to "+P.B.name,P.B.name+" places their fleet next.");
     else curtainTo(()=>startFire(),"Pass to "+P[turn].name,P[turn].name+" fires first.");});
-  f.appendChild(sh);f.appendChild(ok);
+  f.appendChild(sh);f.appendChild(ok);keepTools(f);
   const score=document.createElement("div");score.id="score";f.appendChild(score);updateBar(side," places ships");}
 function curtainTo(fn,title,text){const cur=document.getElementById("curtain");
   document.getElementById("curTitle").textContent=title;
@@ -203,7 +203,7 @@ function startFire(){phase="fire";updateBar(turn," takes aim");
   st.appendChild(gridEl(turn,{small:true,showShips:true,shotsFrom:opp}));
   setMessage(P[turn].name+": one shot. Make it count.");
   const f=document.getElementById("foot");f.innerHTML="";
-  const score=document.createElement("div");score.id="score";f.appendChild(score);updateBar(turn," takes aim");}
+  keepTools(f);const score=document.createElement("div");score.id="score";f.appendChild(score);updateBar(turn," takes aim");}
 function fire(key){if(phase!=="fire")return;const opp=turn==="A"?"B":"A";
   if(shots[turn].has(key)){setMessage("Already fired there.");return;}
   phase="resolve";shots[turn].add(key);counts[turn]++;
@@ -232,14 +232,14 @@ function gameOver(winSide){phase="over";
   spawnConfetti(winSide);
   setTimeout(()=>{S("fanfare");document.getElementById("overlay").classList.add("show");},600);
   const f=document.getElementById("foot");f.innerHTML="";
-  const nb=document.createElement("button");nb.className="act";nb.id="newBtn";nb.textContent="New game";nb.addEventListener("click",newGame);f.appendChild(nb);}
+  keepTools(f);const sc=document.createElement("div");sc.id="score";f.appendChild(sc);}
 function spawnConfetti(side){const box=document.getElementById("confetti");box.innerHTML="";const pc=P[side];
   const cols=[pc.main,pc.light,"#f4c542","#ffffff"];
   for(let i=0;i<90;i++){const d=document.createElement("div");d.className="cfp";
     d.style.left=(Math.random()*100)+"%";d.style.background=cols[i%cols.length];
     d.style.animationDuration=(2.4+Math.random()*1.8)+"s";d.style.animationDelay=(Math.random()*0.9)+"s";
     d.style.transform="rotate("+Math.floor(Math.random()*360)+"deg)";box.appendChild(d);}}
-document.getElementById("mainBtn").addEventListener("click",newGame);
+document.getElementById("mainBtn").addEventListener("click",function(){location.reload();});
 GN.rulesButton(document.getElementById("foot"),{title:"Battleship",sections:[
  {h:"Goal",t:"Sink the enemy's entire fleet of five ships before they sink yours."},
  {h:"The fleet",t:"Carrier (5 squares), Battleship (4), Cruiser (3), Submarine (3), Destroyer (2). Each hides somewhere on a 10\u00d710 grid, straight lines only, no overlaps. Shuffle deals you random layouts until one feels lucky, then Lock it in. The pass curtain keeps fleets secret."},
@@ -254,6 +254,10 @@ GN.statsButton(document.getElementById("foot"),{title:"Battleship",key:KEY,speci
   {label:"Shots fired",of:(r,n)=>r.reduce((a,x)=>a+((x.shots&&x.shots[n])||0),0)},
   {label:"Coin flips won",of:(r,n)=>r.filter(x=>x.flipWinner===n).length}]});
 if(window.GNS)GNS.button(document.getElementById("foot"));
+
+/* New game, Rules, Stats and Sound stay in the bar through every phase (the bar is rebuilt each turn) */
+var TOOLS=[...document.getElementById("foot").children].filter(el=>el.id!=="score");
+function keepTools(f){TOOLS.forEach(t=>f.appendChild(t));}
 document.getElementById("ovBtn").addEventListener("click",newGame);
 newGame();
 </script>

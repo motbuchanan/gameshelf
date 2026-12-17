@@ -38,8 +38,9 @@
   .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),#37b6a4);border-radius:5px;transition:width .25s ease}
   .hearts{display:flex;gap:2px;font-size:15px;line-height:1}
   .heart.lost{opacity:.22;filter:grayscale(1)}
-  #mute,#sdRules{pointer-events:auto;cursor:pointer;background:rgba(251,247,241,.95);border-radius:11px;width:36px;height:36px;
+  #mute,#sdRules,#sdMenu{pointer-events:auto;cursor:pointer;background:rgba(251,247,241,.95);border-radius:11px;width:36px;height:36px;
     display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 5px 14px -6px rgba(0,0,0,.4)}
+  #sdMenu{position:absolute;top:54px;right:10px;font-weight:700;color:var(--teal,#2f9c8e)}
   #sdRules{margin-right:6px;font-weight:700;color:var(--teal,#2f9c8e)}
   #sdRulesScreen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
     background:rgba(20,16,24,.55);z-index:1000000;padding:18px;pointer-events:auto}
@@ -134,6 +135,7 @@
         <div id="sdRules" title="How to play">❓</div>
         <div id="mute">🔊</div>
       </div>
+      <div id="sdMenu" role="button" aria-label="Menu" title="Menu">☰</div>
       <div id="combo"></div>
       <div id="hint"></div>
       <div id="coach" class="hide">
@@ -214,6 +216,18 @@
         </div>
         <button class="btn" id="overBtn">Reopen</button>
         <div class="best" id="overBest"></div>
+      </div>
+    </div>
+
+    <!-- Menu (mid-shift) -->
+    <div class="screen hide" id="menuScreen">
+      <div class="card">
+        <div class="tag">On break</div>
+        <h2>Salon's on hold</h2>
+        <p>Clients will wait while you're here.</p>
+        <button class="btn" id="menuResume">Back to work</button>
+        <button class="btn alt" id="menuNew" style="margin-top:8px">Start a new game</button>
+        <div class="best">A new game starts over at Day 1. Your best stays.</div>
       </div>
     </div>
   </div>
@@ -890,6 +904,11 @@ document.getElementById('endBtn').onclick=(e)=>{ hideScreens(); if(e.target.data
 document.getElementById('upBtn').onclick=()=>{ hideScreens(); openDayCard(G.pendingDay); };
 document.getElementById('contBtn').onclick=()=>{ ac(); const s=loadRun(); if(!s) return; newGame(); applySave(s); G.tut=null; document.getElementById('coach').classList.add('hide'); openDayCard(s.day); };
 document.getElementById('overBtn').onclick=()=>{ clearRun(); newGame(); hideScreens(); openDayCard(1); };
+  const menuEl=document.getElementById('menuScreen');
+  function closeMenu(){ menuEl.classList.add('hide'); window.SD_PAUSED=false; }
+  document.getElementById('sdMenu').onclick=()=>{ if(G.state!=='play') return; ac(); window.SD_PAUSED=true; menuEl.classList.remove('hide'); };
+  document.getElementById('menuResume').onclick=closeMenu;
+  document.getElementById('menuNew').onclick=()=>{ closeMenu(); saveBest(); clearRun(); newGame(); G.tut=null; document.getElementById('coach').classList.add('hide'); hideScreens(); openDayCard(1); };
 document.getElementById('mute').onclick=()=>{ muted=!muted; try{localStorage.setItem('salonDashMuted',muted?'1':'0');}catch(e){} document.getElementById('mute').textContent=muted?'🔇':'🔊'; };
 if(muted)document.getElementById('mute').textContent='🔇';
 
