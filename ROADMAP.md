@@ -173,12 +173,14 @@ so it is not in Most Played or the shelf achievements (no GAME_KEYS / NAMES entr
 - [ ] Art pass for the other contraptions and the moon (v0.6 detail is Test Yard + catapult) **IDEA**
 
 ### Creature Lab: build your own creature, then wake it up  **ACTIVE**
-Path: `creature-lab.html` · Current: **v0.3** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
+Path: `creature-lab.html` · Current: **v0.4** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
 Standalone creator, separate from the Daycare and the Creature Guide on purpose (he wants these creatures kept apart).
 Everything is generic building blocks: 14 body shapes plus drag-to-reshape (12 handles, mirror toggle), 4 growth stages,
 two-color body, patterns, a glowing core, glow. Made of: 14 materials plus Solid/Liquid/Gas sliders, Keeps shifting
 (the mix drifts between all three), Floats, Drips, See-through, Shiny, and 8 trails. Parts: arms, ears, tops, wings,
 tails, feet (drag to place, size, turn, pair, in front, front/back/both) and emoji stickers including a drawn marshmallow.
+v0.4: every piece is made of the body by default (same see-through amount, middle-to-edge color, glow; gas flows
+out the end and evaporates, liquid shines and drips, solid keeps its outline); per-piece "Made of body" switch turns it off.
 Face: eyes, mouth, cheeks, size and height, and a Little bottom on the Back view. Spots: tickle, do-not-touch, favorite
 pat, mystery, each with its own words. Story: name, birthday, where it lives (6 places), traits, powers, loves, dislikes,
 learned skills with who taught them, free story; every list takes his own additions.
