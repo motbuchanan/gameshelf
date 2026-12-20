@@ -173,7 +173,7 @@ so it is not in Most Played or the shelf achievements (no GAME_KEYS / NAMES entr
 - [ ] Art pass for the other contraptions and the moon (v0.6 detail is Test Yard + catapult) **IDEA**
 
 ### Creature Lab: build your own creature, then wake it up  **ACTIVE**
-Path: `creature-lab.html` · Current: **v0.2** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
+Path: `creature-lab.html` · Current: **v0.3** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
 Standalone creator, separate from the Daycare and the Creature Guide on purpose (he wants these creatures kept apart).
 Everything is generic building blocks: 14 body shapes plus drag-to-reshape (12 handles, mirror toggle), 4 growth stages,
 two-color body, patterns, a glowing core, glow. Made of: 14 materials plus Solid/Liquid/Gas sliders, Keeps shifting
@@ -185,7 +185,9 @@ learned skills with who taught them, free story; every list takes his own additi
 Play mode: tap, drag (trail follows), poke spots, temperature slider (cold pushes toward solid, heat toward gas, and it
 complains if it dislikes Too hot/Too cold), use powers (teleport, laser, dash, invisible, grow, shrink, shield, jump,
 and bursts), give it things it loves or dislikes. Sparks: 1 per 4 play actions, unlock the locked pieces (4 to start).
-Menu: my creatures, New creature, Copy, Remove (tap twice), Creature code (copy/load a creature as text), Sound, About,
+Menu: my creatures, New creature, Copy, Remove (confirm row, Bring back the last one), Creature card (one PNG: front and
+back renders plus every setting in plain words; Send uses the share sheet, Save picture downloads, or screenshot it),
+Creature code (copy/load a creature as text, numbers rounded to 3 places), Sound, About,
 version check. Save: localStorage `creature_lab_v1` (guarded, banner if saving fails). No gamenight.js and no `_games`
 record, so no GAME_KEYS / achievements NAMES entry needed. In the sw.js precache list: keep it in the repo root.
 - [ ] Next: the tamagotchi-style pet game built on top of his finished creature **IDEA**
