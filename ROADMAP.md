@@ -173,7 +173,7 @@ so it is not in Most Played or the shelf achievements (no GAME_KEYS / NAMES entr
 - [ ] Art pass for the other contraptions and the moon (v0.6 detail is Test Yard + catapult) **IDEA**
 
 ### Creature Lab: build your own creature, then wake it up  **ACTIVE**
-Path: `creature-lab.html` · Current: **v0.6** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
+Path: `creature-lab.html` · Current: **v0.8** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
 Standalone creator, separate from the Daycare and the Creature Guide on purpose (he wants these creatures kept apart).
 Everything is generic building blocks: 14 body shapes plus drag-to-reshape (12 handles, mirror toggle), 4 growth stages,
 two-color body, patterns, a glowing core, glow. Made of: 14 materials plus Solid/Liquid/Gas sliders, Keeps shifting
@@ -184,6 +184,11 @@ out the end and evaporates, liquid shines and drips, solid keeps its outline); p
 v0.5-0.6: Own gravity power (his idea: it changes only its own gravity, different from floating). In Play it charges
 up for 1.6 s (glow builds, sparks pull in, three rising tones; it is young so it has to charge), discharges in a flash
 and ring, walks up the nearest side wall, flips and squishes onto the ceiling, then drops back down.
+v0.7-0.8: Teleport (his description, Mot's flow): tap Teleport, pick a place, then tap where the portal opens.
+Floor: a flat hole it sinks into. Ceiling: on the ceiling, it rises into it. Extreme left/right edge: on that side wall.
+Anywhere else: an upright portal right there in the air (never on the back wall). The portal is a hole in reality with a
+purple rim, showing the place it leads to. It comes out of the same kind of portal somewhere new in the new place
+(side walls: the opposite wall). The new place lasts for Play only; Build goes back home. Cancel button while choosing.
 Face: eyes, mouth, cheeks, size and height, and a Little bottom on the Back view. Spots: tickle, do-not-touch, favorite
 pat, mystery, each with its own words. Story: name, birthday, where it lives (6 places), traits, powers, loves, dislikes,
 learned skills with who taught them, free story; every list takes his own additions.

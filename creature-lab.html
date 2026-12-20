@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="build" content="v0.6 · Dec 20 2026">
+<meta name="build" content="v0.8 · Dec 20 2026">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Creature Lab">
@@ -603,12 +603,12 @@ function frame(now){
   if(document.hidden) return;
   const dt = Math.min(.05,(now-lastNow)/1000||.016); lastNow = now; T += dt;
   const ctx = cx2; ctx.setTransform(DPR,0,0,DPR,0,0);
-  drawPlace(ctx,C.place,VW,VH,T);
+  drawPlace(ctx,U.placeOv||C.place,VW,VH,T);
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*DPR,OY*DPR);
   // settle
   U.boing *= Math.pow(.02,dt); if(Math.abs(U.boing)<.01) U.boing = 0;
   if(U.moodT>0){ U.moodT -= dt; if(U.moodT<=0) U.mood = 'idle'; }
-  const inGrav = U.fx.some(f => f.k==='grav');
+  const inGrav = U.fx.some(f => f.k==='grav' || f.k==='portal');
   if(U.mode==='play' && !U.dragging && !C.float && !inGrav){ U.pos.y += (0-U.pos.y)*Math.min(1,dt*5); }
   if(U.mode!=='play'){ U.pos.x += (0-U.pos.x)*Math.min(1,dt*8); U.pos.y += (0-U.pos.y)*Math.min(1,dt*8); U.scaleMul = 1; U.alphaMul = 1; }
   runFx(dt);
@@ -616,6 +616,7 @@ function frame(now){
   // shadow
   const lift = clamp((o.floorL-(o.cy+o.R*C.shape[6]))/160,0,1);
   ctx.fillStyle = 'rgba(0,0,0,'+(.26-.14*lift).toFixed(2)+')'; ell(ctx,o.cx,o.floorL+4,o.R*(.85-.35*lift),o.R*.09); ctx.fill();
+  try{ U.fx.forEach(f => { if(f.k==='portal') drawPortals(ctx,f,o); }); }catch(err){}
   drawParticles(ctx,dt);
   ctx.save(); if(U.rot){ ctx.translate(o.cx,o.cy); ctx.rotate(U.rot); ctx.translate(-o.cx,-o.cy); } try{ drawCreature(ctx,C,T,o); }catch(err){ if(!frame.warned){ frame.warned = 1; console.warn(err); } } ctx.restore();
   drawFx(ctx,o);
@@ -631,8 +632,8 @@ function react(mood, secs){ U.mood = mood; U.moodT = secs||1.2; }
 function trailNow(n){ if(C.trail!=='none'){ const o = opts(); spawn(C.trail,o.cx+(Math.random()-.5)*o.R,o.cy+(Math.random()-.5)*o.R,n||2,30); } }
 function usePower(name){
   const def = POWERS.find(p => p[0]===name), kind = def ? def[1] : 'b:\u2728', o = opts();
-  react('wow',1.4); earn(); say(name+'!');
-  if(kind==='tele'){ U.fx.push({k:'tele',t:0}); beep(300,.3,'sine'); }
+  if(kind!=='tele'){ react('wow',1.4); say(name+'!'); } earn();
+  if(kind==='tele'){ if(U.fx.some(f => f.k==='portal' || f.k==='grav')) return; U.tele = {stage:'pick'}; say('Where should I go?'); beep(300,.2,'sine',.05); render(); return; }
   else if(kind==='laser'){ U.fx.push({k:'laser',t:0,ang:Math.random()*TAU}); beep(880,.35,'sawtooth',.05); }
   else if(kind==='dash'){ U.fx.push({k:'dash',t:0,dir:U.pos.x>0?-1:1}); beep(500,.3,'triangle'); }
   else if(kind==='invis'){ U.fx.push({k:'invis',t:0}); beep(240,.4,'sine'); }
@@ -640,7 +641,7 @@ function usePower(name){
   else if(kind==='shrink'){ U.fx.push({k:'size',t:0,to:.5}); beep(900,.3,'square',.04); }
   else if(kind==='shield'){ U.fx.push({k:'shield',t:0}); beep(420,.4,'triangle'); }
   else if(kind==='jump'){ U.fx.push({k:'jump',t:0}); beep(380,.3,'triangle'); }
-  else if(kind==='grav'){ if(U.fx.some(f => f.k==='grav')) return; U.fx.push({k:'grav',t:0,side:U.pos.x<0?-1:1}); beep(260,.5,'sine'); setTimeout(()=>beep(330,.4,'sine'),300); }
+  else if(kind==='grav'){ if(U.fx.some(f => f.k==='grav' || f.k==='portal')) return; U.fx.push({k:'grav',t:0,side:U.pos.x<0?-1:1}); beep(260,.5,'sine'); setTimeout(()=>beep(330,.4,'sine'),300); }
   else { spawn(kind.slice(2),o.cx,o.cy,18,170); beep(620,.25,'triangle'); }
 }
 function runFx(dt){
@@ -672,6 +673,30 @@ function runFx(dt){
       else if(tt<4.6){ const k = ease((tt-3.9)/.7); U.sq *= .8; U.rot = -sd*Math.PI*(1-k); U.pos.y += (0-U.pos.y)*.12; U.pos.x += (0-U.pos.x)*.08; }
       else { U.rot = 0; U.sq = 0; U.boing = 1; react('happy',1); return false; }
       U.pos.x = clamp(U.pos.x,-400,400); U.pos.y = clamp(U.pos.y,-600,200);
+    }
+    else if(f.k==='portal'){
+      // in: open 0-.6, travel in .6-1.5, close 1.5-1.9. Out: open 1.9-2.3, come out 2.3-3.1, close 3.1-3.4
+      const r = room(), R = r.R, ease = k => k<0 ? 0 : k>1 ? 1 : k*k*(3-2*k), base = () => opts().cy-U.pos.y;
+      const into = (mode,x,y,sd) => mode==='ground' ? [x,y+R*.35] : mode==='ceiling' ? [x,y-R*.35] : mode==='wall' ? [x+sd*R*.35,y] : [x,y];
+      const away = (mode,x,y,sd) => mode==='ground' ? [x,r.floor-R*1.1] : mode==='ceiling' ? [x,y+R*1.5] : mode==='wall' ? [x-sd*R*1.5,y] : [x+(x<CX?1:-1)*R*1.4,y];
+      const setC = (cx,cy) => { U.pos.x = cx-CX; U.pos.y = cy-base(); };
+      const t2 = f.t;
+      if(!f.said){ f.said = 1; say('Opening a portal!'); const o = opts(); f.c0 = [o.cx,o.cy]; f.e = into(f.mode,f.inX,f.inY,f.side); }
+      if(t2<.6){ f.open = ease(t2/.6); }
+      else if(t2<1.5){ const k = ease((t2-.6)/.9); f.open = 1;
+        setC(f.c0[0]+(f.e[0]-f.c0[0])*k, f.c0[1]+(f.e[1]-f.c0[1])*k);
+        U.scaleMul = 1-.85*Math.max(0,(k-.4)/.6); U.alphaMul = 1-.9*Math.max(0,(k-.5)/.5); if(Math.random()<.4) trailNow(1);
+        if(!f.b1 && k>.6){ f.b1 = 1; spawn('dust',f.inX,f.inY,10,90); beep(520,.3,'triangle',.06); } }
+      else if(t2<1.9){ f.open = 1-ease((t2-1.5)/.4); U.alphaMul = 0; U.scaleMul = .15; }
+      else if(t2<3.4){
+        if(!f.arrived){ f.arrived = 1; U.placeOv = f.dest; f.s = into(f.mode,f.outX,f.outY,f.oside); f.a = away(f.mode,f.outX,f.outY,f.oside); setC(f.s[0],f.s[1]);
+          beep(660,.4,'triangle',.07); say('Made it to the '+nameOf(PLACES,f.dest).toLowerCase().replace(/^the /,'')+'!'); }
+        const k1 = ease((t2-1.9)/.4), k2 = ease((t2-2.3)/.8), k3 = ease((t2-3.1)/.3);
+        f.open = Math.min(k1,1-k3); U.alphaMul = t2<2.3 ? 0 : .1+.9*k2; U.scaleMul = .15+.85*k2;
+        setC(f.s[0]+(f.a[0]-f.s[0])*k2, f.s[1]+(f.a[1]-f.s[1])*k2);
+        if(t2>2.35 && !f.pop){ f.pop = 1; spawn('dust',f.outX,f.outY,14,140); }
+      }
+      else { U.alphaMul = 1; U.scaleMul = 1; U.boing = 1; react('happy',1.5); U.pos.x = clamp(U.pos.x,-maxX(),maxX()); return false; }
     }
     else if(f.k==='burst'){ if(f.t>.8) return false; }
     else if(f.k==='laser'){ if(f.t>.7) return false; }
@@ -720,6 +745,48 @@ function touchSpot(s){
   else { react('wow',1.6); say(s.label||'Whoa. What was that?'); spawn(['dust','bubbles','sparks','\u{1F308}','\u{1F3B5}'][Math.floor(Math.random()*5)],o.cx,o.cy,16,160); beep(440+Math.random()*400,.25,'square',.04); }
 }
 
+function room(){ const o = opts(); return {top:-OY/SC, left:-OX/SC, right:(VW-OX)/SC, floor:o.floorL, R:R0*STAGES[C.stage][1]}; }
+function portalSize(mode, R){ return mode==='ground'||mode==='ceiling' ? [R*1.25,R*.34] : mode==='wall' ? [R*.34,R*1.25] : [R*.62,R*1.2]; }
+function portalSpot(mode, x, y, side){ // where a portal of this kind sits, kept on screen
+  const r = room(), sz = portalSize(mode,r.R), m = r.R*.3;
+  if(mode==='ground') return {x:clamp(x,r.left+sz[0],r.right-sz[0]), y:r.floor, side:0};
+  if(mode==='ceiling') return {x:clamp(x,r.left+sz[0],r.right-sz[0]), y:r.top+sz[1]*.9, side:0};
+  if(mode==='wall'){ const sd = side||(x<(r.left+r.right)/2?-1:1); return {x:sd<0 ? r.left+sz[0]*.9 : r.right-sz[0]*.9, y:clamp(y,r.top+sz[1]+m,r.floor-sz[1]), side:sd}; }
+  return {x:clamp(x,r.left+sz[0]+m,r.right-sz[0]-m), y:clamp(y,r.top+sz[1]+m,r.floor-sz[1]), side:0};
+}
+function aimPortal(p){ // which surface did he tap?
+  const r = room(), edge = Math.max(46/SC, r.R*.35);
+  let mode = 'air';
+  if(p.y >= r.floor-edge*.6) mode = 'ground';
+  else if(p.y <= r.top+edge) mode = 'ceiling';
+  else if(p.x <= r.left+edge || p.x >= r.right-edge) mode = 'wall';
+  const at = portalSpot(mode,p.x,p.y);
+  // the way out matches the way in, somewhere new in the new place
+  const ox = r.left+(r.right-r.left)*(.2+.6*Math.random()), oy = r.top+(r.floor-r.top)*(.3+.4*Math.random());
+  const out = portalSpot(mode,ox,oy,mode==='wall' ? -at.side : 0);
+  U.fx.push({k:'portal',t:0,mode:mode,dest:U.tele.dest,from:U.placeOv||C.place,inX:at.x,inY:at.y,side:at.side,outX:out.x,outY:out.y,oside:out.side});
+  U.tele = null; render(); beep(220,.6,'sine',.07);
+}
+function drawPortal(ctx, x, y, rx, ry, open, place, t){
+  if(!(open>.03)) return; rx = Math.max(2,rx*open); ry = Math.max(2,ry*open);
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,TAU); ctx.clip();
+  const s = Math.max(rx,ry)*2; ctx.translate(x-s/2,y-s/2); drawPlace(ctx,place,s,s,t);
+  ctx.restore();
+  ctx.save();
+  const dg = ctx.createRadialGradient(x,y,Math.min(rx,ry)*.4,x,y,Math.max(rx,ry)); dg.addColorStop(0,'rgba(40,0,70,0)'); dg.addColorStop(.75,'rgba(40,0,70,.15)'); dg.addColorStop(1,'rgba(40,0,70,.75)');
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,TAU); ctx.fillStyle = dg; ctx.fill();
+  ctx.shadowColor = '#b06bff'; ctx.shadowBlur = 30; ctx.lineWidth = 11; ctx.strokeStyle = '#7b2ff7'; ctx.stroke();
+  ctx.shadowBlur = 0; ctx.lineWidth = 4; ctx.strokeStyle = '#e3c6ff'; ctx.beginPath(); ctx.ellipse(x,y,Math.max(1,rx-2),Math.max(1,ry-2),0,0,TAU); ctx.stroke();
+  for(let i=0;i<12;i++){ const a = i*TAU/12+t*2.4, k = .6+.4*Math.sin(t*6+i); ctx.fillStyle = 'rgba(240,220,255,'+(.8*k).toFixed(2)+')'; sparkPath(ctx,x+Math.cos(a)*rx,y+Math.sin(a)*ry,4+4*k); ctx.fill(); }
+  ctx.restore();
+}
+function drawPortals(ctx, f, o){
+  const sz = portalSize(f.mode,R0*STAGES[C.stage][1]);
+  if(f.t<1.9) drawPortal(ctx,f.inX,f.inY,sz[0],sz[1],f.open||0,f.dest,T);
+  else drawPortal(ctx,f.outX,f.outY,sz[0],sz[1],f.open||0,f.from,T);
+}
+
 /* ---------- pointer ---------- */
 function toL(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left-OX)/SC, y:(e.clientY-r.top-OY)/SC}; }
 function inBody(p, o, pad){ const dx = p.x-o.cx, dy = p.y-o.cy, d = Math.hypot(dx,dy), a = Math.atan2(dx,-dy); return d <= o.R*radiusAt(C,a,o.view)*(pad||1.05); }
@@ -740,6 +807,7 @@ cv.addEventListener('pointerdown', e => {
     if(U.sel>=0 && U.tab==='Parts'){ U.sel = -1; render(); }
     if(inBody(p,o)){ U.boing = .7; }
   } else {
+    if(U.tele && U.tele.stage==='aim'){ aimPortal(p); return; }
     const si = spotAt(p,o);
     if(si>=0){ touchSpot(C.spots[si]); return; }
     if(inBody(p,o,1.2)) U.dragging = {t:'pet',px:p.x,py:p.y};
@@ -838,7 +906,7 @@ function render(){
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on',b.dataset.v===U.view));
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on',b.dataset.m===U.mode));
   const tabs = $('#tabs'), body = $('#body'), keep = body.scrollTop, sameTab = body.dataset.tab===U.mode+U.tab; tabs.textContent = ''; body.textContent = ''; body.dataset.tab = U.mode+U.tab;
-  $('#hint').textContent = U.mode==='play' ? 'Tap it, drag it, or poke a spot.' : U.placing ? 'Tap on the creature to place the spot.' : (U.reshape && U.tab==='Shape') ? 'Drag the yellow dots to reshape.' : U.tab==='Parts' ? 'Drag a piece to move it.' : '';
+  $('#hint').textContent = U.mode==='play' ? (U.tele && U.tele.stage==='aim' ? 'Tap where the portal opens: the floor, the ceiling, a side wall, or the air.' : U.tele ? 'Pick where to go.' : 'Tap it, drag it, or poke a spot.') : U.placing ? 'Tap on the creature to place the spot.' : (U.reshape && U.tab==='Shape') ? 'Drag the yellow dots to reshape.' : U.tab==='Parts' ? 'Drag a piece to move it.' : '';
   if(U.mode==='play'){ renderPlay(body); if(sameTab) body.scrollTop = keep; return; }
   TABS.forEach(t => tabs.appendChild(el('button',{class:t===U.tab?'on':'',onclick:()=>{ U.tab = t; U.placing = null; render(); }},[t])));
   const add = (...n) => n.forEach(x => x && body.appendChild(x));
@@ -920,6 +988,17 @@ function render(){
 }
 function renderPlay(body){
   const add = (...n) => n.forEach(x => x && body.appendChild(x));
+  if(U.tele){
+    const here = U.placeOv||C.place;
+    if(U.tele.stage==='pick'){
+      const r = el('div',{class:'row'}); PLACES.filter(p => p[0]!==here).forEach(p => r.appendChild(el('button',{class:'chip',onclick:()=>{ U.tele = {stage:'aim',dest:p[0]}; say('Now tap where the portal opens.'); render(); }},[p[1]])));
+      add(el('h3',{text:'Teleport: where to?'}),r);
+    } else {
+      add(el('h3',{text:'Teleport to the '+nameOf(PLACES,U.tele.dest).toLowerCase().replace(/^the /,'')}),el('p',{class:'note',style:'color:var(--ink);font-size:15px',text:'Tap the screen where the portal opens. Floor: a hole under it. Ceiling or a side wall: on that surface. Anywhere else: right there in the air.'}));
+    }
+    add(el('div',{class:'row',style:'margin-top:8px'},[el('button',{class:'btn',onclick:()=>{ U.tele = null; render(); }},['Cancel'])]));
+    return;
+  }
   const tl = v => v<-.55 ? 'freezing' : v<-.15 ? 'chilly' : v>.55 ? 'boiling' : v>.15 ? 'warm' : 'just right';
   add(el('h3',{text:'Temperature'}),slider('It is',-1,1,.05,U.temp,v => setTemp(v),tl),el('p',{class:'note',text:'Cold pushes things toward solid. Heat pushes things toward gas.'}));
   const row = (title, names, fn, empty) => { add(el('h3',{text:title})); if(!names.length){ add(el('p',{class:'note',text:empty})); return; } const r = el('div',{class:'row'}); names.forEach(n => r.appendChild(el('button',{class:'chip',onclick:()=>fn(n)},[n]))); add(r); };
@@ -933,7 +1012,7 @@ function renderPlay(body){
 function sheet(nodes){ const s = $('#sheetIn'); s.textContent = ''; nodes.forEach(n => n && s.appendChild(n)); $('#sheet').classList.add('show'); }
 function closeSheet(){ $('#sheet').classList.remove('show'); }
 $('#sheet').addEventListener('click',e => { if(e.target.id==='sheet') closeSheet(); });
-function switchTo(c){ U.undo = null; U.rot = 0; U.sq = 0; C = c; S.cur = c.id; U.sel = -1; U.placing = null; U.pos = {x:0,y:0}; U.fx = []; U.scaleMul = 1; U.alphaMul = 1; U.temp = 0; save(); render(); }
+function switchTo(c){ U.undo = null; U.rot = 0; U.sq = 0; U.placeOv = null; U.tele = null; C = c; S.cur = c.id; U.sel = -1; U.placing = null; U.pos = {x:0,y:0}; U.fx = []; U.scaleMul = 1; U.alphaMul = 1; U.temp = 0; save(); render(); }
 function menu(){
   const grid = el('div',{class:'row'});
   S.creatures.forEach(c => grid.appendChild(el('button',{class:'card'+(c.id===C.id?' on':''),onclick:()=>{ switchTo(c); closeSheet(); }},[iconCanvas(x => miniCreature(x,c)),el('div',{class:'nm',text:c.name||'No name yet'})])));
@@ -1053,7 +1132,7 @@ function checkUpdate(){
 $('#menuBtn').addEventListener('click',menu);
 $('#verTop').textContent = BUILD; $('#verTop').addEventListener('click',checkUpdate);
 document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click',()=>{ U.view = b.dataset.v; U.sel = -1; render(); }));
-document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click',()=>{ U.mode = b.dataset.m; U.fx = []; U.rot = 0; U.sq = 0; U.alphaMul = 1; U.scaleMul = 1; U.placing = null; U.sel = -1; U.temp = 0; if(U.mode==='play'){ react('happy',1.2); U.boing = 1; if(AC && AC.state==='suspended') AC.resume(); } render(); }));
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click',()=>{ U.mode = b.dataset.m; U.fx = []; U.placeOv = null; U.tele = null; U.rot = 0; U.sq = 0; U.alphaMul = 1; U.scaleMul = 1; U.placing = null; U.sel = -1; U.temp = 0; if(U.mode==='play'){ react('happy',1.2); U.boing = 1; if(AC && AC.state==='suspended') AC.resume(); } render(); }));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) saveNow(); });
 window.addEventListener('pagehide',saveNow);
 
