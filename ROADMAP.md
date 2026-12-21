@@ -16,12 +16,17 @@ ships or a decision changes. Keep entries short. Status tags:
 
 ## Shelf-wide
 
+- [x] **Dec 21 2026 Arcade moves into this repo (shelf v84)**: the Arcade lives in the
+  `arcade/` folder of this repo (flat files inside it), not its own repo. The present's
+  code now opens `arcade/proof.html`; the proof page's back link points to `../`.
+  Game files are never uploaded here; they are imported on the device. CACHE gameshelf-v84.
+
 - [x] **Dec 21 2026 The present (shelf v83)**: a wrapped present sits on the Old Video
   Games shelf between the console and the box (TV and console slide left, box right;
   all four props now scale with the screen). Tap: it shakes, jingles, and a gift tag says
   DO NOT OPEN until your birthday, made out to this device's owner profile (no name is
   written in this file). Hold 5 s: parent number pad; the right code opens the Arcade
-  (its own repo, `../arcade/`, now the Phase 0 proof page). Code checked by SHA-256
+  (now `arcade/` in this repo, see v84). Code checked by SHA-256
   only; 3 wrong codes lock it for an hour (`shelf_giftlock`, `shelf_gifttries`).
   Planned: on reveal day it unwraps and opens the Arcade. CACHE gameshelf-v83.
 
