@@ -1,7 +1,7 @@
 # Game Shelf: Roadmap
 
 Repo: `motbuchanan/gameshelf` · Live: https://motbuchanan.github.io/gameshelf/
-Last updated: 2026-12-16
+Last updated: 2026-12-21
 
 This file is the single organizing record for the shelf: what each app is,
 what state it's in, what's shipped, and what's next. Update it when a version
@@ -15,6 +15,15 @@ ships or a decision changes. Keep entries short. Status tags:
 ---
 
 ## Shelf-wide
+
+- [x] **Dec 21 2026 The present (shelf v83)**: a wrapped present sits on the Old Video
+  Games shelf between the console and the box (TV and console slide left, box right;
+  all four props now scale with the screen). Tap: it shakes, jingles, and a gift tag says
+  DO NOT OPEN until your birthday, made out to this device's owner profile (no name is
+  written in this file). Hold 5 s: parent number pad; the right code opens the Arcade
+  (its own repo, `../arcade/`, now the Phase 0 proof page). Code checked by SHA-256
+  only; 3 wrong codes lock it for an hour (`shelf_giftlock`, `shelf_gifttries`).
+  Planned: on reveal day it unwraps and opens the Arcade. CACHE gameshelf-v83.
 
 - [x] **Dec 21 2026 Creature Home on the shelf (shelf v82)**: new tile after Creature Lab; creature-home.html in
   the sw.js precache list, CACHE gameshelf-v82. Creature Lab v0.9 adds a "Take care of it" link to it in its Menu.
