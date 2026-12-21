@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="build" content="proof v0.3 · Dec 15 2026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arcade Proof">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Arcade proof page</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0b0618;--panel:#150c2c;--line:#2c1d55;--pink:#ff3fa4;--cyan:#27e6ff;--yel:#ffe14a;--ok:#39ff88;--bad:#ff5a5a;--text:#efe9ff;--dim:#a79ccb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{overflow-wrap:anywhere;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,30px);letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 0 6px var(--pink),0 0 18px var(--pink)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.back{color:var(--text);text-decoration:none;border:1px solid var(--dim);border-radius:999px;padding:6px 12px;font-size:13px}
+#badge{font-size:13px;color:var(--cyan);border:1px solid var(--cyan);border-radius:999px;padding:6px 12px;background:none;box-shadow:0 0 8px rgba(39,230,255,.5)}
+.wrap{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px) and (orientation:landscape){.wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.screen{position:relative;background:#000;border-radius:10px;border:2px solid var(--cyan);box-shadow:0 0 14px rgba(39,230,255,.55);overflow:hidden;aspect-ratio:256/240;max-height:62vh;margin:0 auto}
+.cv{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated;touch-action:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,2,14,.88);text-align:center;padding:14px}
+.over[hidden]{display:none}
+button,.btn{font:inherit;color:#111;background:var(--yel);border:0;border-radius:10px;padding:12px 16px;font-weight:700;min-height:46px;cursor:pointer}
+button.alt{background:none;color:var(--text);border:1px solid var(--dim)}
+button:disabled{opacity:.4}
+input[type=file]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* NES style pad */
+.pad{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px;padding:8px;border-radius:12px;background:#1d1d22;border:2px solid #3a3a44;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#dpad{position:relative;width:clamp(80px,26vw,170px);aspect-ratio:1;touch-action:none;flex:none}
+#dpad:before,#dpad:after{content:"";position:absolute;background:#0c0c10;border-radius:8px;box-shadow:0 2px 0 #000}
+#dpad:before{left:34%;right:34%;top:2%;bottom:2%}
+#dpad:after{top:34%;bottom:34%;left:2%;right:2%}
+.mid{display:flex;gap:6px;align-items:flex-end}
+.pill{width:clamp(30px,10vw,64px);height:22px;border-radius:999px;background:#0c0c10;border:0;padding:0;min-height:0}
+.pillwrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;letter-spacing:.1em;color:#d33;font-weight:700}
+.ab{display:flex;gap:clamp(6px,2vw,18px);flex:none}
+.round{width:clamp(44px,15vw,78px);height:clamp(44px,15vw,78px);border-radius:50%;background:#d1202a;border:4px solid #0c0c10;color:#fff;font-size:18px;padding:0}
+.on{filter:brightness(1.6)}
+/* checks */
+.check{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.check:first-of-type{border-top:0}
+.tag{font-weight:800;font-size:12px;letter-spacing:.06em;padding:4px 8px;border-radius:6px;background:#2a2147;color:var(--dim);align-self:start;min-width:58px;text-align:center}
+.tag.pass{background:var(--ok);color:#03210f}
+.tag.fail{background:var(--bad);color:#2a0000}
+.check h3{margin:0;font-size:15px}
+.check p{margin:2px 0 0;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.check .row{grid-column:2;margin-top:6px}
+#meter{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:700}
+#before{max-width:140px;border:1px solid var(--line);border-radius:6px;image-rendering:pixelated}
+label.sw{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 0}
+label.sw input{width:22px;height:22px}
+#code{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--dim);background:#0b0618;color:var(--text);width:11em;text-transform:uppercase}
+#games{list-style:none;margin:10px 0 0;padding:0;max-height:46vh;overflow:auto}
+#games li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
+#games .sys{font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:5px;background:#2a2147;color:var(--cyan);flex:none;min-width:44px;text-align:center}
+#games .gn{flex:1;min-width:0;font-size:14px}
+#games .gn small{display:block;color:var(--dim);font-size:11px}
+#games button{min-height:40px;padding:8px 12px;font-size:14px}
+#games button.x{background:none;color:var(--dim);border:1px solid var(--line);padding:8px 10px}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--dim);white-space:pre-wrap;max-height:120px;overflow:auto;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Arcade proof</h1>
+  <div class="row"><a class="back" href="../gameshelf/">Back to the shelf</a><button id="badge" type="button">proof v0.3 · Dec 15 2026</button></div>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="screen" id="screen">
+      <canvas id="cv" class="cv" width="256" height="240"></canvas>
+      <div class="over" id="ovPick">
+        <div>Add games from Files, then tap one in Your games.<br>Pick lots at once. Zips full of games are fine.</div>
+        <label class="btn" for="file">Add games</label>
+        <button class="alt" id="resume" type="button" hidden>Load the saved game</button>
+      </div>
+      <div class="over" id="ovStart" hidden>
+        <div id="gname"></div>
+        <button id="start" type="button">Start</button>
+      </div>
+      <div class="over" id="ovTap" hidden><button id="tapback" type="button">Tap to keep playing</button></div>
+    </div>
+    <input id="file" type="file" multiple>
+    <div class="pad" id="pad">
+      <div id="dpad" aria-label="Direction pad"></div>
+      <div class="mid">
+        <div class="pillwrap">SELECT<button class="pill" data-b="select" type="button" aria-label="Select"></button></div>
+        <div class="pillwrap">START<button class="pill" data-b="start" type="button" aria-label="Start"></button></div>
+      </div>
+      <div class="ab">
+        <button class="round" data-b="b" type="button">B</button>
+        <button class="round" data-b="a" type="button">A</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="lib">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0;font-size:18px;color:var(--cyan)">Your games <span id="libCount" style="color:var(--dim);font-size:14px"></span></h2>
+      <label class="btn" for="file" style="padding:8px 12px;min-height:40px">Add games</label>
+    </div>
+    <p id="impMsg" style="margin:8px 0 0;font-size:13px;color:var(--yel)"></p>
+    <p id="space" style="margin:4px 0 0;font-size:12px;color:var(--dim)"></p>
+    <ul id="games"></ul>
+  </section>
+
+  <section class="card" id="checks">
+    <div class="check">
+      <span class="tag" id="t1">WAIT</span>
+      <div><h3>1. Runs from our own files</h3><p id="d1">Checked when a game starts.</p></div>
+    </div>
+    <div class="check">
+      <span class="tag" id="t2">WAIT</span>
+      <div><h3>2. Speed</h3><p>Worst frame this second: <span id="meter">-- ms</span>. <span id="d2">Play for 30 seconds with sound on.</span></p></div>
+    </div>
+    <div class="check">
+      <span class="tag" id="t3">WAIT</span>
+      <div><h3>3. Storage on this device</h3><p id="d3">Writes 5 MB two ways and reads it back.</p></div>
+      <div class="row"><button id="bStore" type="button">Run storage test</button></div>
+    </div>
+    <div class="check">
+      <span class="tag" id="t4">WAIT</span>
+      <div><h3>4. Save survives a force close</h3><p id="d4">While playing, it autosaves every 10 seconds. Swipe the app closed mid-game, open it again, tap Load the saved game.</p></div>
+      <div class="row"><button id="bSave" type="button" disabled>Save now</button><img id="before" alt="" hidden></div>
+    </div>
+    <div class="check">
+      <span class="tag" id="t5">WAIT</span>
+      <div><h3>5. Cheats</h3><p id="d5">Start the matching game, flip its switch, and see if it works.</p></div>
+      <div class="row" style="display:block" id="cheats"></div>
+      <div class="row"><input id="code" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cheat code"><button id="bCode" type="button" disabled>Add code</button></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </section>
+</div>
+
+<script type="module">
+import { Nostalgist } from './nostalgist.js';
+
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'); /* the game library renames this element's id, so keep our own handle */
+const log = (m) => { $('log').textContent += m + '\n'; $('log').scrollTop = 1e9; };
+const tag = (n, ok, text) => { const t = $('t' + n); t.textContent = ok ? 'PASS' : 'FAIL'; t.className = 'tag ' + (ok ? 'pass' : 'fail'); if (text) $('d' + n).textContent = text; };
+window.addEventListener('error', (e) => log('Error: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => log('Error: ' + (e.reason && e.reason.message || e.reason)));
+
+/* ---------- storage: IndexedDB (ArrayBuffers only) ---------- */
+const DB = 'arcade-proof-db';
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if (!d.objectStoreNames.contains('games')) d.createObjectStore('games', { keyPath: 'sha1' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('database blocked'));
+  });
+}
+async function idbPut(key, val) {
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((res, rej) => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => { db.close(); res(rq.result); }; rq.onerror = () => { db.close(); rej(rq.error); }; });
+}
+
+/* ---------- storage: private file system, through a worker ---------- */
+const opfsWorkerSrc = `
+self.onmessage = async (e) => {
+  const { id, op, name, buf } = e.data;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const fh = await root.getFileHandle(name, { create: op === 'write' });
+    const h = await fh.createSyncAccessHandle();
+    let out;
+    if (op === 'write') { h.truncate(0); h.write(new Uint8Array(buf), { at: 0 }); h.flush(); }
+    else { const n = h.getSize(); const u = new Uint8Array(n); h.read(u, { at: 0 }); out = u.buffer; }
+    h.close();
+    self.postMessage({ id, ok: true, buf: out }, out ? [out] : []);
+  } catch (err) { self.postMessage({ id, ok: false, err: String(err && err.message || err) }); }
+};`;
+let opfsW, opfsId = 0; const opfsWait = new Map();
+function opfs(op, name, buf) {
+  if (!navigator.storage || !navigator.storage.getDirectory) return Promise.reject(new Error('not available'));
+  if (!opfsW) {
+    opfsW = new Worker(URL.createObjectURL(new Blob([opfsWorkerSrc], { type: 'text/javascript' })));
+    opfsW.onmessage = (e) => { const w = opfsWait.get(e.data.id); opfsWait.delete(e.data.id); e.data.ok ? w.res(e.data.buf) : w.rej(new Error(e.data.err)); };
+    opfsW.onerror = (e) => { for (const w of opfsWait.values()) w.rej(new Error(e.message || 'worker failed')); opfsWait.clear(); };
+  }
+  return new Promise((res, rej) => { const id = ++opfsId; opfsWait.set(id, { res, rej }); opfsW.postMessage({ id, op, name, buf }); });
+}
+const same = (a, b) => { a = new Uint8Array(a); b = new Uint8Array(b); if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+
+async function storageTest() {
+  $('bStore').disabled = true;
+  const N = 5 * 1024 * 1024, data = new Uint8Array(N);
+  for (let o = 0; o < N; o += 65536) crypto.getRandomValues(data.subarray(o, o + 65536));
+  const out = [];
+  let idbOk = false, fsOk = false;
+  try { const t = performance.now(); await idbPut('test5mb', data.buffer.slice(0)); const back = await idbGet('test5mb'); idbOk = same(back, data.buffer); out.push('Database: ' + (idbOk ? 'OK' : 'MISMATCH') + ' (' + Math.round(performance.now() - t) + ' ms)'); }
+  catch (e) { out.push('Database: FAILED, ' + e.message); }
+  try { const t = performance.now(); await opfs('write', 'test5mb.bin', data.buffer.slice(0)); const back = await opfs('read', 'test5mb.bin'); fsOk = same(back, data.buffer); out.push('File system: ' + (fsOk ? 'OK' : 'MISMATCH') + ' (' + Math.round(performance.now() - t) + ' ms)'); }
+  catch (e) { out.push('File system: FAILED, ' + e.message); }
+  let persisted = 'unknown';
+  try { persisted = (await navigator.storage.persist()) ? 'yes' : 'no'; } catch (e) {}
+  out.push('Marked permanent: ' + persisted);
+  out.push('Installed app: ' + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'yes' : 'NO, open it from the Home Screen icon'));
+  try { localStorage.setItem('arcade.proof.storage', JSON.stringify({ idbOk, fsOk, at: Date.now() })); } catch (e) {}
+  tag(3, idbOk || fsOk, out.join('. ') + '. Now close and reopen the app; this line should still say OK.');
+  $('bStore').disabled = false;
+  return { idbOk, fsOk };
+}
+$('bStore').onclick = storageTest;
+(async () => {
+  let prev; try { prev = JSON.parse(localStorage.getItem('arcade.proof.storage') || 'null'); } catch (e) {}
+  if (!prev) return;
+  const bits = [];
+  let ok = false;
+  try { const b = await idbGet('test5mb'); const good = !!b && b.byteLength === 5 * 1024 * 1024; ok = ok || good; bits.push('Database after reopen: ' + (good ? 'OK, still there' : 'GONE')); } catch (e) { bits.push('Database after reopen: FAILED, ' + e.message); }
+  try { const b = await opfs('read', 'test5mb.bin'); const good = b.byteLength === 5 * 1024 * 1024; ok = ok || good; bits.push('File system after reopen: ' + (good ? 'OK, still there' : 'GONE')); } catch (e) { bits.push('File system after reopen: ' + e.message); }
+  tag(3, ok, bits.join('. ') + '.');
+})();
+
+/* ---------- adding games: many files, zips full of games, odd names ---------- */
+async function inflateRaw(bytes) {
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+const u8At = async (file, start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer());
+/* reads a zip a piece at a time (never the whole zip at once, so a big zip can't run the iPad out of memory) */
+async function* zipEntries(file) {
+  const tailLen = Math.min(file.size, 65557), tailStart = file.size - tailLen;
+  const tail = await u8At(file, tailStart, file.size), tv = new DataView(tail.buffer);
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (tv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('could not be read as a zip');
+  const count = tv.getUint16(e + 10, true), cdSize = tv.getUint32(e + 12, true), cdOff = tv.getUint32(e + 16, true);
+  const cd = await u8At(file, cdOff, cdOff + cdSize), dv = new DataView(cd.buffer);
+  let p = 0;
+  for (let i = 0; i < count && p + 46 <= cd.length; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(cd.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    const base = name.split('/').pop();
+    if (!base || name.endsWith('/') || base.startsWith('._') || name.includes('__MACOSX/')) continue;
+    if (usize > 64 * 1024 * 1024) { yield { name: base, skip: 'too big' }; continue; }
+    const lh = await u8At(file, off, off + 30), lv = new DataView(lh.buffer);
+    const start = off + 30 + lv.getUint16(26, true) + lv.getUint16(28, true);
+    const body = await u8At(file, start, start + csize);
+    if (method === 0) yield { name: base, data: body };
+    else if (method === 8) yield { name: base, data: await inflateRaw(body) };
+    else yield { name: base, skip: 'packed in a way we cannot open' };
+  }
+}
+const LOGO = [0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B];
+function detectSystem(d) {
+  if (d.length >= 16 && d[0] === 0x4E && d[1] === 0x45 && d[2] === 0x53 && d[3] === 0x1A) return 'nes';
+  if (d.length >= 0x150 && LOGO.every((b, i) => d[0x104 + i] === b)) return (d[0x143] & 0x80) ? 'gbc' : 'gb';
+  if (d.length >= 0xC0 && d[0xB2] === 0x96 && d[0x04] === 0x24 && d[0x05] === 0xFF && d[0x06] === 0xAE && d[0x07] === 0x51) return 'gba';
+  const hdr = (d.length % 1024 === 512) ? 512 : 0;
+  for (const at of [0x7FC0, 0xFFC0]) {
+    const o = hdr + at;
+    if (d.length < o + 0x40) continue;
+    const comp = d[o + 0x1C] | (d[o + 0x1D] << 8), sum = d[o + 0x1E] | (d[o + 0x1F] << 8);
+    if (((comp + sum) & 0xFFFF) === 0xFFFF && sum !== 0 && sum !== 0xFFFF) return 'snes';
+  }
+  return null;
+}
+const SYS = { nes: 'NES', gb: 'GB', gbc: 'GBC', gba: 'GBA', snes: 'SNES' };
+const cleanName = (n) => n.replace(/\.[^.]{1,5}$/, '').replace(/_/g, ' ').trim() || 'Untitled game';
+async function sha1(d) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', d))].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+async function gamesTx(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('games', mode); const out = fn(tx.objectStore('games')); tx.oncomplete = () => { db.close(); res(out instanceof IDBRequest ? out.result : out); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; });
+}
+async function addOne(name, data, tally) {
+  const system = detectSystem(data);
+  if (!system) { tally.notGame.push(name); return; }
+  const id = await sha1(data);
+  const have = await gamesTx('readonly', (st) => st.get(id));
+  if (have) { tally.dupes++; return; }
+  await gamesTx('readwrite', (st) => st.put({ sha1: id, name: cleanName(name), system, size: data.byteLength, data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), added: Date.now() }));
+  tally.added++;
+}
+async function importFiles(files) {
+  const tally = { added: 0, dupes: 0, notGame: [], errors: [] };
+  let n = 0;
+  for (const f of files) {
+    n++;
+    $('impMsg').textContent = 'Adding ' + n + ' of ' + files.length + ': ' + f.name;
+    try {
+      const head = await u8At(f, 0, 4);
+      if (head[0] === 0x50 && head[1] === 0x4B && head[2] === 3 && head[3] === 4) {
+        for await (const ent of zipEntries(f)) { if (ent.skip) tally.errors.push(ent.name + ' (' + ent.skip + ')'); else await addOne(ent.name, ent.data, tally); }
+      } else if ((head[0] === 0x37 && head[1] === 0x7A) || (head[0] === 0x52 && head[1] === 0x61 && head[2] === 0x72)) {
+        tally.errors.push(f.name + ' (7z and rar files need unpacking into a zip first)');
+      } else if (f.size > 64 * 1024 * 1024) {
+        tally.errors.push(f.name + ' (too big)');
+      } else {
+        await addOne(f.name, new Uint8Array(await f.arrayBuffer()), tally);
+      }
+    } catch (e) { tally.errors.push(f.name + ' (' + (e && e.message || e) + ')'); }
+  }
+  const bits = ['Added ' + tally.added + ' game' + (tally.added === 1 ? '' : 's')];
+  if (tally.dupes) bits.push(tally.dupes + ' already on the shelf');
+  if (tally.notGame.length) bits.push(tally.notGame.length + ' not games (' + tally.notGame.slice(0, 3).join(', ') + (tally.notGame.length > 3 ? '...' : '') + ')');
+  if (tally.errors.length) bits.push('could not add: ' + tally.errors.slice(0, 3).join(', ') + (tally.errors.length > 3 ? '...' : ''));
+  $('impMsg').textContent = bits.join('. ') + '.';
+  window.__tally = tally;
+  await showLibrary();
+}
+async function showLibrary() {
+  let list = [];
+  try { list = await gamesTx('readonly', (st) => st.getAll()); } catch (e) { log('Could not read your games: ' + e.message); }
+  list = (list || []).map(({ data, ...meta }) => meta).sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name));
+  $('libCount').textContent = list.length ? '(' + list.length + ')' : '';
+  const ul = $('games'); ul.textContent = '';
+  for (const g of list) {
+    const li = document.createElement('li');
+    const sys = document.createElement('span'); sys.className = 'sys'; sys.textContent = SYS[g.system];
+    const nm = document.createElement('span'); nm.className = 'gn'; nm.textContent = g.name;
+    const sm = document.createElement('small'); sm.textContent = g.system === 'nes' ? Math.round(g.size / 1024) + ' KB' : 'Plays in a later phase'; nm.append(sm);
+    const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Play'; play.disabled = g.system !== 'nes';
+    play.onclick = () => playFromLibrary(g.sha1);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove'; x.setAttribute('aria-label', 'Remove ' + g.name);
+    x.onclick = async () => { if (!confirm('Remove ' + g.name + ' from this iPad? Your copy in Files stays.')) return; await gamesTx('readwrite', (st) => st.delete(g.sha1)); showLibrary(); };
+    li.append(sys, nm, play, x); ul.append(li);
+  }
+  if (!list.length) { const li = document.createElement('li'); li.textContent = 'No games yet. Tap Add games.'; li.style.color = 'var(--dim)'; ul.append(li); }
+  try { const est = await navigator.storage.estimate(); $('space').textContent = 'Using ' + (est.usage / 1048576).toFixed(1) + ' MB of about ' + Math.round(est.quota / 1048576) + ' MB this app may use.'; } catch (e) {}
+}
+async function playFromLibrary(id) {
+  const g = await gamesTx('readonly', (st) => st.get(id));
+  if (!g) return;
+  const d = new Uint8Array(g.data);
+  pending = { game: { name: g.name + '.nes', data: d, isNes: true, battery: !!(d[6] & 2) } };
+  $('gname').textContent = g.name;
+  $('ovPick').hidden = true; $('ovStart').hidden = false;
+  $('screen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- running the game ---------- */
+let emu = null, game = null, pending = null, saving = false, autoTimer = 0, needTap = false;
+const CORE = { name: 'fceumm', js: new URL('./fceumm_libretro.js', location.href).href, wasm: new URL('./fceumm_libretro.wasm', location.href).href };
+
+$('file').addEventListener('change', async (ev) => {
+  const files = [...ev.target.files]; ev.target.value = '';
+  if (files.length) await importFiles(files);
+});
+showLibrary();
+
+$('start').onclick = () => launch(pending.game, pending.save);
+$('resume').onclick = async () => {
+  const s = await loadSaved();
+  if (!s) { log('No saved game found.'); return; }
+  const d = new Uint8Array(s.rom); pending = { game: { name: s.name, data: d, isNes: true, battery: !!(d[6] & 2) }, save: s };
+  $('gname').textContent = s.name + ', saved ' + new Date(s.at).toLocaleTimeString();
+  $('ovPick').hidden = true; $('ovStart').hidden = false;
+};
+
+async function launch(g, save) {
+  $('start').disabled = true;
+  try {
+    if (emu) { try { emu.exit(); } catch (e) {} emu = null; }
+    game = g;
+    const romName = g.name.replace(/\.[^.]*$/, '') + '.nes';
+    const opts = {
+      core: CORE,
+      rom: { fileName: romName, fileContent: new Blob([g.data]) },
+      element: cv,
+      respondToGlobalEvents: false,
+      retroarchConfig: { savestate_thumbnail_enable: false, savestate_file_compression: false, video_smooth: false, rewind_enable: false },
+    };
+    if (save && save.sram) opts.sram = { fileName: romName.replace(/\.nes$/, '.srm'), fileContent: new Blob([save.sram]) };
+    emu = await Nostalgist.launch(opts);
+    if (save && save.state) {
+      await emu.loadState(new Blob([save.state]));
+      tag(4, true, 'Loaded the save from ' + new Date(save.at).toLocaleTimeString() + '. The game should match the small picture.');
+    }
+    $('ovStart').hidden = true;
+    $('bSave').disabled = false; $('bCode').disabled = false;
+    fit(); checkHosts(); buildCheats();
+    clearInterval(autoTimer); autoTimer = setInterval(() => saveNow(true), 10000);
+    window.__emu = emu;
+  } catch (e) { log('Could not start: ' + (e && e.message || e)); $('ovPick').hidden = false; $('ovStart').hidden = true; }
+  $('start').disabled = false;
+}
+
+function fit() { if (!emu) return; const r = $('screen').getBoundingClientRect(); try { emu.resize({ width: Math.round(r.width), height: Math.round(r.height) }); } catch (e) {} }
+new ResizeObserver(fit).observe($('screen'));
+
+function checkHosts() {
+  const bad = new Set();
+  for (const r of performance.getEntriesByType('resource')) { try { const u = new URL(r.name); if (u.protocol.startsWith('http') && u.origin !== location.origin) bad.add(u.host); } catch (e) {} }
+  tag(1, bad.size === 0, bad.size ? 'Reached out to: ' + [...bad].join(', ') : 'Everything loaded from this site. No outside servers.');
+}
+
+/* ---------- saving ---------- */
+const buf = async (blob) => blob ? await blob.arrayBuffer() : null;
+async function saveNow(auto) {
+  if (!emu || saving || document.hidden) return;
+  saving = true;
+  try {
+    const { state } = await emu.saveState();
+    let sram = null;
+    if (game.battery) { try { sram = await Promise.race([emu.saveSRAM(), new Promise((r) => setTimeout(() => r(null), 2500))]); } catch (e) {} }
+    let shot = null; try { shot = await Promise.race([emu.screenshot(), new Promise((r) => setTimeout(() => r(null), 2500))]); } catch (e) {}
+    const rec = { name: game.name, rom: game.data.buffer.slice(game.data.byteOffset, game.data.byteOffset + game.data.byteLength), state: await buf(state), sram: await buf(sram), shot: await buf(shot), at: Date.now(), auto: !!auto };
+    let where = [];
+    try { await idbPut('save', rec); const back = await idbGet('save'); if (back && same(back.state, rec.state)) where.push('database'); } catch (e) { log('Database save failed: ' + e.message); }
+    try { await opfs('write', 'save-state.bin', rec.state.slice(0)); await opfs('write', 'save-rom.bin', rec.rom.slice(0)); localStorage.setItem('arcade.proof.fs', JSON.stringify({ name: rec.name, at: rec.at })); where.push('file system'); } catch (e) {}
+    $('d4').textContent = (auto ? 'Autosaved ' : 'Saved ') + new Date(rec.at).toLocaleTimeString() + ' to: ' + (where.join(' + ') || 'NOWHERE') + '. Cartridge save: ' + (rec.sram ? rec.sram.byteLength + ' bytes' : game.battery ? 'EXPECTED BUT MISSING' : 'this game has none') + '. Now swipe the app closed, reopen, and tap Load the saved game.';
+    if (!where.length) tag(4, false);
+    if (rec.shot) showShot(rec.shot);
+  } catch (e) { log('Save failed: ' + (e && e.message || e)); }
+  saving = false;
+}
+function showShot(ab) { const im = $('before'); if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(new Blob([ab], { type: 'image/png' })); im.hidden = false; }
+async function loadSaved() {
+  try { const s = await idbGet('save'); if (s && s.state) return s; } catch (e) { log('Database read failed: ' + e.message); }
+  try {
+    const meta = JSON.parse(localStorage.getItem('arcade.proof.fs') || 'null');
+    if (meta) return { name: meta.name, at: meta.at, state: await opfs('read', 'save-state.bin'), rom: await opfs('read', 'save-rom.bin'), sram: null, shot: null };
+  } catch (e) {}
+  return null;
+}
+$('bSave').onclick = () => saveNow(false);
+loadSaved().then((s) => { if (s) { $('resume').hidden = false; $('resume').textContent = 'Load the saved game (' + new Date(s.at).toLocaleTimeString() + ')'; if (s.shot) showShot(s.shot); } });
+
+/* leaving and coming back */
+document.addEventListener('visibilitychange', () => {
+  if (!emu) return;
+  if (document.hidden) { try { emu.pause(); } catch (e) {} needTap = true; }
+  else if (needTap) { $('ovTap').hidden = false; }
+});
+$('tapback').onclick = () => { $('ovTap').hidden = true; needTap = false; try { emu.resume(); } catch (e) {} };
+
+/* ---------- touch pad ---------- */
+const held = new Set();
+function setBtn(b, down) {
+  if (down === held.has(b)) return;
+  down ? held.add(b) : held.delete(b);
+  if (emu) { try { down ? emu.pressDown(b) : emu.pressUp(b); } catch (e) {} }
+}
+for (const el of document.querySelectorAll('[data-b]')) {
+  const b = el.dataset.b;
+  const up = () => { el.classList.remove('on'); setBtn(b, false); };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} el.classList.add('on'); setBtn(b, true); });
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
+const dpad = $('dpad'); let dId = null;
+function dMove(e) {
+  const r = dpad.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5, dz = .14;
+  setBtn('left', x < -dz); setBtn('right', x > dz); setBtn('up', y < -dz); setBtn('down', y > dz);
+}
+function dUp(e) { if (e.pointerId !== dId) return; dId = null; for (const b of ['left', 'right', 'up', 'down']) setBtn(b, false); }
+dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dId = e.pointerId; try { dpad.setPointerCapture(dId); } catch (x) {} dMove(e); });
+dpad.addEventListener('pointermove', (e) => { if (e.pointerId === dId) dMove(e); });
+dpad.addEventListener('pointerup', dUp); dpad.addEventListener('pointercancel', dUp);
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+window.__held = held;
+
+/* ---------- speed meter ---------- */
+let last = 0, worst = 0, secStart = 0, good = 0, total = 0;
+function tick(t) {
+  if (last) { const d = t - last; if (d > worst) worst = d; }
+  last = t;
+  if (t - secStart >= 1000) {
+    if (emu && !document.hidden && $('ovTap').hidden) {
+      $('meter').textContent = worst.toFixed(1) + ' ms';
+      total++; if (worst < 20) good++;
+      if (total >= 30) { const pct = Math.round(100 * good / total); tag(2, pct >= 90, pct + '% of the last ' + total + ' seconds stayed under 20 ms. 90% or better passes.'); }
+    }
+    worst = 0; secStart = t;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ---------- cheats (codes from the open libretro cheat database) ---------- */
+const CHEATS = [
+  { match: /kirby/i, game: "Kirby's Adventure", name: 'Never lose health', code: 'SZEPSVSE' },
+  { match: /mega ?man ?2|megaman ?ii|rockman ?2/i, game: 'Mega Man 2', name: 'Never run out of lives', code: 'SXUGTPVG' },
+  { match: /mega ?man ?2|megaman ?ii|rockman ?2/i, game: 'Mega Man 2', name: 'Never lose health', code: 'SXXTPSSE' },
+  { match: /mega ?man ?3|megaman ?iii|rockman ?3/i, game: 'Mega Man 3', name: 'Never run out of lives', code: 'AEEGXLPA' },
+  { match: /mega ?man ?3|megaman ?iii|rockman ?3/i, game: 'Mega Man 3', name: 'Never lose health', code: 'GXVAAASA' },
+  { match: /mega ?man(?! ?[2-6x])|rockman(?! ?[2-6])/i, game: 'Mega Man', name: 'Never run out of lives', code: 'OZSKPZVK' },
+  { match: /mega ?man(?! ?[2-6x])|rockman(?! ?[2-6])/i, game: 'Mega Man', name: 'Never lose health', code: 'SZKZGZSA' },
+];
+function applyCheat(c, on) {
+  try {
+    const ok = on ? emu.addCheat({ code: c.code, description: c.name, enabled: true }) : emu.disableCheat(c.name);
+    $('d5').textContent = (on ? 'Turned on: ' : 'Turned off: ') + c.name + (ok ? '. The game accepted it. Now check in the game that it really works.' : '. The game did NOT accept it.');
+    if (!ok) tag(5, false); else { const t = $('t5'); t.textContent = 'TRY IT'; }
+    window.__cheatOk = ok;
+  } catch (e) { tag(5, false, 'Cheat failed: ' + e.message); }
+}
+function buildCheats() {
+  const box = $('cheats'); box.textContent = '';
+  const mine = CHEATS.filter((c) => c.match.test(game.name));
+  if (!mine.length) { const p = document.createElement('p'); p.textContent = 'No ready-made cheats for this game on the proof page. Start Kirby or Mega Man 1, 2 or 3, or type a code.'; p.style.cssText = 'margin:0;font-size:13px;color:var(--dim)'; box.append(p); return; }
+  for (const c of mine) {
+    const l = document.createElement('label'); l.className = 'sw';
+    const i = document.createElement('input'); i.type = 'checkbox'; i.onchange = async () => { if (i.checked) await saveNow(false); applyCheat(c, i.checked); };
+    l.append(i, c.game + ': ' + c.name); box.append(l);
+  }
+}
+$('bCode').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (code && emu) applyCheat({ code, name: 'Typed code ' + code }, true); };
+
+/* ---------- badge: tap to get the newest copy ---------- */
+$('badge').onclick = async () => {
+  const mine = document.querySelector('meta[name=build]').content;
+  try {
+    const txt = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = txt.match(/<meta name="build" content="([^"]+)"/);
+    if (m && m[1] !== mine) { await saveNow(false); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); }
+    else log('You have the newest version (' + mine + ').');
+  } catch (e) { log('Could not check for a newer version (no connection).'); }
+};
+</script>
+</body>
+</html>
