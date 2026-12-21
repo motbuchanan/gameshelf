@@ -189,7 +189,7 @@ so it is not in Most Played or the shelf achievements (no GAME_KEYS / NAMES entr
 - [ ] Art pass for the other contraptions and the moon (v0.6 detail is Test Yard + catapult) **IDEA**
 
 ### Creature Home: take care of the creature he made  **ACTIVE**
-Path: `creature-home.html` · Current: **v0.3** (2026-12-21) · shelf **v82** (Old Video Games box, right after Creature Lab)
+Path: `creature-home.html` · Current: **v0.4** (2026-12-21) · shelf **v82** (Old Video Games box, right after Creature Lab)
 The tamagotchi-style pet game. It reads his creatures straight from Creature Lab's save (`creature_lab_v1`), so the
 creature looks exactly like he built it; its own save is `creature_home_v1` (one pet record per creature id, with a copy
 of the creature so it survives being removed from the Lab). The drawing engine is COPIED from creature-lab.html at
@@ -209,7 +209,11 @@ while asleep, no free growth from sleep or power spam, bigger swatches and slide
 v0.3 (Garrett's arms ruling: its arms are not fixed, they come out wherever it needs them): arm pieces slide around
 the edge of the body toward what it wants and stretch to reach it, then flow back. Tap empty space and it reaches
 there; it reaches for the pot when cooking and stirring, up for music notes, and out to hold up a finished painting.
-Arm pairs are split into a right and left arm for this. Lab v1.0 shares the engine change: gas now wells up from
+Arm pairs are split into a right and left arm for this.
+v0.4 (Garrett: the gravity play was missing): new Gravity button. Pick Floor / Left wall / Right wall / Ceiling, or
+tap that surface on screen: it charges up 1.6 s, discharges, turns so that surface is its floor, and STAYS there (slide
+it along its wall or ceiling; pet it and it reaches from there). Only its own gravity changes. Cook/Splash/Paint/Music
+bring it back to the floor; Powers ask for the floor first. Works for any creature (does not need the Lab power). Lab v1.0 shares the engine change: gas now wells up from
 the middle and spreads out to the edge (evaporating from the inside out), and a part can carry _flip.
 - [ ] Next phases to rule on with Mot: what stars buy, events from its dislikes (thunder, spiders), story moments
   as it grows, picking up and carrying objects with its arms

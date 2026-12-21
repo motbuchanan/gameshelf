@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="build" content="v0.3 · Dec 21 2026">
+<meta name="build" content="v0.4 · Dec 21 2026">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Creature Home">
@@ -804,7 +804,7 @@ function pick(c, quiet){
   const id = c.id; C = JSON.parse(JSON.stringify(c)); BASE = c;
   if(!H.pets[id]) H.pets[id] = newPet(c);
   P = H.pets[id]; P.snap = JSON.stringify(c); C.stage = P.stage; H.cur = id;
-  U.fx = []; U.parts = []; U.pos = {x:0,y:0}; U.act = null; U.cook = null; U.sleep = false; U.placeOv = null; U.tele = null; U.temp = P.temp; U.rot = 0; U.sq = 0; U.alphaMul = 1; U.scaleMul = 1;
+  U.fx = []; U.parts = []; U.pos = {x:0,y:0}; U.act = null; U.cook = null; U.sleep = false; U.placeOv = null; U.tele = null; U.temp = P.temp; U.rot = 0; U.sq = 0; U.g = 'floor'; U.alphaMul = 1; U.scaleMul = 1;
   $('#nameTop').textContent = C.name || 'My creature';
   $('#meters').textContent = '';
   const away = catchUp(); drawMeters(); drawStars(); drawTag(); hsave();
@@ -870,8 +870,12 @@ function frameH(now){
   U.boing *= Math.pow(.02,dt); if(Math.abs(U.boing)<.01) U.boing = 0;
   if(U.moodT>0){ U.moodT -= dt; if(U.moodT<=0) U.mood = 'idle'; }
   if(U.sleep) U.mood = 'sleep';
+  U.fx = U.fx.filter(f => f.k!=='gshift' || runGshift(f,0));
   const busy = U.fx.some(f => f.k==='grav' || f.k==='portal') || U.act==='splash';
-  if(!U.dragging && !C.float && !busy){ U.pos.y += (0-U.pos.y)*Math.min(1,dt*5); }
+  if(!busy){ const g = gravTarget(); let da = g.rot-(U.rot||0); if(Math.abs(da)>.0005 || U.g!=='floor'){ U.rot = (U.rot||0)+da*Math.min(1,dt*4); if(Math.abs(g.rot-U.rot)<.002) U.rot = g.rot; }
+    if(g.x!==null && !(U.dragging && U.down && U.down.moved)) U.pos.x += (g.x-U.pos.x)*Math.min(1,dt*4);
+    if(g.y!==null && !(U.dragging && U.down && U.down.moved)) U.pos.y += (g.y-U.pos.y)*Math.min(1,dt*4); }
+  if(!U.dragging && !C.float && !busy && (U.g||'floor')==='floor'){ U.pos.y += (0-U.pos.y)*Math.min(1,dt*5); }
   if(U.act==='splash'){ const r = room(), o0 = opts(); const target = r.floor-60+o0.R*.35-(o0.cy-U.pos.y); U.pos.y += ((U.dip>0?target:0)-U.pos.y)*Math.min(1,dt*3); U.pos.x += (0-U.pos.x)*Math.min(1,dt*2);
     if(U.dip>0){ U.dip -= dt; bump('splash',dt*14); if(Math.random()<dt*8){ const o = opts(); spawn('bubbles',o.cx+(Math.random()-.5)*o.R,o.cy+o.R*.4,1,40); } if(U.dip<=0){ endDip(); } } }
   runFx(dt);
@@ -887,6 +891,7 @@ function frameH(now){
   if(U.act==='splash') drawWater(ctx,true);
   if(U.act==='cook') drawPot(ctx);
   if(U.sleep && !P.night){ ctx.fillStyle = 'rgba(5,5,20,.45)'; ctx.fillRect(-OX/SC,-OY/SC,VW/SC,VH/SC); }
+  U.fx.forEach(f => { if(f.k==='gshift') drawCharge(ctx,o,f.t); });
   drawFx(ctx,o);
 }
 
@@ -905,14 +910,14 @@ function armSides(){ // split each arm pair into a right arm and a left arm
 }
 function reachTo(x, y, hold){
   const s = armSides(); if(!s.right.length && !s.left.length) return false;
-  const o = opts(), side = (x>=o.cx ? (s.right.length?'right':'left') : (s.left.length?'left':'right'));
+  const o = opts(), tp = toBody({x:x,y:y},o), side = (tp.x>=o.cx ? (s.right.length?'right':'left') : (s.left.length?'left':'right'));
   U.reach = {x:x,y:y,t:0,hold:hold||.5,side:side}; return true;
 }
 function drawnCreature(){ // the creature as it looks this frame, arms included
   const R = R0*STAGES[C.stage][1]*U.scaleMul, s = armSides(), rc = U.reach, o = opts();
   if(!rc) return C;
   const out = 0.35, back = 0.35, k = rc.t<out ? rc.t/out : rc.t<out+rc.hold ? 1 : 1-(rc.t-out-rc.hold)/back, e = clamp(k,0,1), ease = e*e*(3-2*e);
-  const dx = rc.x-o.cx, dy = rc.y-o.cy, ang = Math.atan2(dx,-dy), flip = rc.side==='left';
+  const tp = toBody({x:rc.x,y:rc.y},o), dx = tp.x-o.cx, dy = tp.y-o.cy, ang = Math.atan2(dx,-dy), flip = rc.side==='left';
   const arms = s[rc.side], rs = arms.map(p => Math.hypot(p.x,p.y)), r0 = Math.min.apply(null,rs.length?rs:[1]);
   const edge = .85*radiusAt(C,ang,U.view), dist = Math.hypot(dx,dy)/Math.max(1,R);
   const span = Math.max(.2,(Math.max.apply(null,rs.length?rs:[1])-r0)+1), stretch = clamp((dist-edge)/span,.8,2.2);
@@ -928,8 +933,45 @@ function drawnCreature(){ // the creature as it looks this frame, arms included
 }
 function grabAt(x, y, say1){ if(reachTo(x,y,.6) && say1) say(say1); }
 
+/* ---------- its own gravity ----------
+   It can point its own "down" at the floor, either side wall, or the ceiling. Nothing else in the room changes.
+   It charges up first (it is young), lets the charge go, then settles onto the new floor and stays there. */
+const GSURF = {floor:'the floor',left:'the left wall',right:'the right wall',ceiling:'the ceiling'};
+function gravTarget(){
+  const r = room(), R = R0*STAGES[C.stage][1], o = opts(), base = o.cy-U.pos.y, reach = R*(C.shape[6]||1)*.95;
+  const wy = clamp(U.pos.y,r.top+R*1.2-base,r.floor-R*1.2-base), cxk = clamp(U.pos.x,-maxX(),maxX());
+  if(U.g==='right') return {rot:-Math.PI/2, x:r.right-reach-CX, y:wy};
+  if(U.g==='left') return {rot:Math.PI/2, x:r.left+reach-CX, y:wy};
+  if(U.g==='ceiling') return {rot:(U.rot>=0?Math.PI:-Math.PI), x:cxk, y:r.top+reach-base};
+  return {rot:0, x:null, y:null};
+}
+function shiftGravity(to){
+  if(!GSURF[to] || U.fx.some(f => f.k==='gshift' || f.k==='grav' || f.k==='portal')) return;
+  if(to===(U.g||'floor')){ say('That is already my floor!'); return; }
+  U.fx.push({k:'gshift',t:0,to:to}); say('Charging up...'); beep(260,.4,'sine',.06);
+}
+function runGshift(f, dt){
+  if(!f.b1 && f.t>.53){ f.b1 = 1; beep(300,.18,'sine',.05); } if(!f.b2 && f.t>1.06){ f.b2 = 1; beep(400,.18,'sine',.06); }
+  const k = Math.min(1,f.t/1.6); U.sq = .05*k*Math.sin(f.t*(10+30*k));
+  if(f.t>=1.6){ U.sq = 0; U.g = f.to; const o = opts(); spawn('dust',o.cx,o.cy,26,260); U.fx.push({k:'burst',t:0}); beep(700,.35,'triangle',.09);
+    say(f.to==='floor' ? 'Back to normal gravity!' : 'Now '+GSURF[f.to]+' is my floor!'); react('happy',2); bump('fun',4); earn(); return false; }
+  return true;
+}
+function drawCharge(ctx, o, tt){
+  const k = Math.min(1,tt/1.6), pulse = .75+.25*Math.sin(tt*(8+22*k)), rr = o.R*(1.15+.6*k), col = lighten(C.c2,.6);
+  const gl = ctx.createRadialGradient(o.cx,o.cy,o.R*.5,o.cx,o.cy,rr*1.4); gl.addColorStop(0,rgba(col,.9*k*pulse)); gl.addColorStop(.55,rgba(col,.5*k*pulse)); gl.addColorStop(1,rgba(col,0));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(o.cx,o.cy,rr*1.4,0,TAU); ctx.fill(); ctx.restore();
+  for(let i=0;i<14;i++){ const a = i*TAU/14+tt*1.5, life = (tt*(1.2+k*2)+rnd(i))%1, d = rr*1.5*(1-life);
+    ctx.fillStyle = rgba('#ffffff',.9*Math.sin(Math.PI*life)*k); sparkPath(ctx,o.cx+Math.cos(a)*d,o.cy+Math.sin(a)*d,4+5*k); ctx.fill(); }
+}
+function surfaceAt(p){ const r = room(), edge = Math.max(46/SC, (R0*STAGES[C.stage][1])*.45);
+  if(p.y >= r.floor-edge*.6) return 'floor'; if(p.y <= r.top+edge) return 'ceiling'; if(p.x <= r.left+edge) return 'left'; if(p.x >= r.right-edge) return 'right'; return null; }
+function toBody(p, o){ // undo its tilt so taps on it still land where they look
+  if(!U.rot) return p; const c = Math.cos(-U.rot), s = Math.sin(-U.rot), dx = p.x-o.cx, dy = p.y-o.cy; return {x:o.cx+dx*c-dy*s, y:o.cy+dx*s+dy*c}; }
+
 /* ---------- activities ---------- */
 function setAct(a){
+  if(U.g && U.g!=='floor'){ U.g = 'floor'; }
   if(U.sleep && a!=='sleep'){ wake(false); }
   if(U.act==='art' && a!=='art') closePaint(false);
   U.act = a; U.tele = null; U.placeOv = null; if(U.fx.some(f => f.k==='portal')){ U.alphaMul = 1; U.scaleMul = 1; } U.fx = U.fx.filter(f => f.k!=='portal');
@@ -999,18 +1041,20 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
   if(!C) return; const p = toL(e), o = opts(); U.down = {x:p.x,y:p.y,moved:false};
   if(U.tele && U.tele.stage==='aim'){ aimPortal(p); return; }
-  if(U.sleep){ if(inBody(p,o,1.2)){ wake(false); } return; }
-  const si = spotAt(p,o);
+  if(U.act==='gravity'){ const s = surfaceAt(p); if(s){ shiftGravity(s); return; } }
+  const pb = toBody(p,o);
+  if(U.sleep){ if(inBody(pb,o,1.2)){ wake(false); } return; }
+  const si = spotAt(pb,o);
   if(si>=0){ const s = C.spots[si]; touchSpot(s); if(s.kind==='nope') bump('love',-6); else bump('love',4); return; }
-  if(inBody(p,o,1.2)) U.dragging = {t:'pet',px:p.x,py:p.y};
-  else if(!U.act || U.act==='music'){ if(reachTo(p.x,p.y,.5)){ spawn('dust',p.x,p.y,6,70); beep(600+Math.random()*200,.1,'sine',.05); } }
+  if(inBody(pb,o,1.2)) U.dragging = {t:'pet',px:p.x,py:p.y};
+  else if(!U.act || U.act==='music' || U.act==='gravity'){ if(reachTo(p.x,p.y,.5)){ spawn('dust',p.x,p.y,6,70); beep(600+Math.random()*200,.1,'sine',.05); } }
 });
 cv.addEventListener('pointermove', e => {
   if(!C) return; const p = toL(e), o = opts();
   U.look = {x:clamp((p.x-o.cx)/160,-1,1), y:clamp((p.y-o.cy)/160,-1,1)};
   const d = U.dragging; if(!d) return;
   if(U.down && Math.hypot(p.x-U.down.x,p.y-U.down.y)>8) U.down.moved = true;
-  if(U.down && U.down.moved && U.act!=='splash'){ U.pos.x = clamp(U.pos.x+(p.x-d.px),-maxX(),maxX()); U.pos.y = clamp(U.pos.y+(p.y-d.py),-190,150); d.px = p.x; d.py = p.y; trailNow(2);
+  if(U.down && U.down.moved && U.act!=='splash'){ const gg = U.g||'floor', r = room(), R = R0*STAGES[C.stage][1]; if(gg==='floor' || gg==='ceiling') U.pos.x = clamp(U.pos.x+(p.x-d.px),-maxX(),maxX()); if(gg==='floor') U.pos.y = clamp(U.pos.y+(p.y-d.py),-190,150); if(gg==='left' || gg==='right'){ const b = o.cy-U.pos.y; U.pos.y = clamp(U.pos.y+(p.y-d.py),r.top+R*1.1-b,r.floor-R*1.1-b); } d.px = p.x; d.py = p.y; trailNow(2);
     // a slow, gentle stroke is a pet; it builds love
     if(Math.random()<.08) bump('love',.6); }
 });
@@ -1030,7 +1074,7 @@ function back(){ return el('button',{class:'btn',onclick:e=>{ if(U.act==='art' &
 function render(){
   const body = $('#body'); body.textContent = '';
   const add = (...n) => n.forEach(x => x && body.appendChild(x));
-  $('#hint').textContent = !C ? '' : U.tele && U.tele.stage==='aim' ? 'Tap where the portal opens: the floor, the ceiling, a side wall, or the air.' : U.act==='art' ? 'Paint with your finger.' : U.sleep ? 'Shh. Tap it to wake it up.' : U.act ? '' : 'Tap it to pet it. Tap near it and it reaches out.';
+  $('#hint').textContent = !C ? '' : U.tele && U.tele.stage==='aim' ? 'Tap where the portal opens: the floor, the ceiling, a side wall, or the air.' : U.act==='gravity' ? 'Tap the floor, a wall, or the ceiling.' : U.act==='art' ? 'Paint with your finger.' : U.sleep ? 'Shh. Tap it to wake it up.' : U.act ? '' : 'Tap it to pet it. Tap near it and it reaches out.';
   if(!C){ add(el('h3',{text:homeOK ? 'No creature yet' : 'Saving is off in this browser'}),el('p',{text:homeOK ? 'Make a creature in Creature Lab first. Then come back here to take care of it.' : 'This browser is not letting the app save, so it cannot see your creatures. Open it from the Game Shelf in Safari.'}),el('a',{class:'btn hot',href:'creature-lab.html'},['Open Creature Lab'])); return; }
   if(U.tele){
     const here = U.placeOv||C.place;
@@ -1063,8 +1107,13 @@ function render(){
       dark && !P.night ? el('p',{class:'note',text:'It does not like the dark. A night-light might help.'}) : null);
     return;
   }
+  if(U.act==='gravity'){
+    const r = el('div',{class:'row'}); [['floor','Floor'],['left','Left wall'],['right','Right wall'],['ceiling','Ceiling']].forEach(s => r.appendChild(el('button',{class:'chip'+((U.g||'floor')===s[0]?' on':''),onclick:()=>{ shiftGravity(s[0]); setTimeout(render,1700); }},[s[1]])));
+    add(el('div',{class:'row'},[back(),el('h3',{text:'Gravity: where is its floor?',style:'margin:0'})]),r,el('p',{class:'note',text:'Or tap the floor, a side wall, or the ceiling on the screen. It changes only its own gravity, so nothing else in the room moves.'}));
+    return;
+  }
   if(U.act==='powers'){
-    const r = el('div',{class:'row'}); C.bio.powers.forEach(n => r.appendChild(el('button',{class:'chip',onclick:()=>{ const t = Date.now(); if(t-(U.lastPower||0)<1500) return; U.lastPower = t; usePower(n); bump('fun',3); }},[n])));
+    const r = el('div',{class:'row'}); C.bio.powers.forEach(n => r.appendChild(el('button',{class:'chip',onclick:()=>{ const t = Date.now(); if(t-(U.lastPower||0)<1500) return; U.lastPower = t; if((U.g||'floor')!=='floor'){ toast('Bring its gravity back to the floor first.'); return; } usePower(n); bump('fun',3); }},[n])));
     add(el('div',{class:'row'},[back(),el('h3',{text:'Powers',style:'margin:0'})]),C.bio.powers.length ? r : el('p',{class:'note',text:'No powers yet. Add some in Creature Lab, under Story.'}));
     return;
   }
@@ -1077,7 +1126,7 @@ function render(){
   }
   const g = el('div',{id:'acts'});
   [['Cook','\u{1F373}','food',()=>setAct('cook')],['Splash','\u{1F30A}','splash',()=>setAct('splash')],['Paint','\u{1F3A8}','fun',()=>setAct('art')],['Music','\u{1F3B5}','fun',()=>setAct('music')],
-   ['Sleep','\u{1F319}','rest',()=>{ U.act = 'sleep'; render(); }],['Powers','\u26A1',null,()=>{ U.act = 'powers'; render(); }],['Room','\u{1F321}',null,()=>{ U.act = 'temp'; render(); }]].forEach(a => g.appendChild(act(a[0],a[1],a[2],a[3])));
+   ['Sleep','\u{1F319}','rest',()=>{ U.act = 'sleep'; render(); }],['Gravity','\u{1F300}',null,()=>{ U.act = 'gravity'; render(); }],['Powers','\u26A1',null,()=>{ U.act = 'powers'; render(); }],['Room','\u{1F321}',null,()=>{ U.act = 'temp'; render(); }]].forEach(a => g.appendChild(act(a[0],a[1],a[2],a[3])));
   add(g);
   const w = wants(); if(w.length){ const nm = {food:'hungry',fun:'bored',splash:'dry',rest:'sleepy',love:'lonely'}; add(el('p',{class:'note',style:'color:var(--sun);font-weight:700',text:(C.name||'Your creature')+' is '+w.map(k => nm[k]).join(' and ')+'.'})); }
 }
