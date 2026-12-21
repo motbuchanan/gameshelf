@@ -16,6 +16,8 @@ ships or a decision changes. Keep entries short. Status tags:
 
 ## Shelf-wide
 
+- [x] **Dec 21 2026 Creature Home on the shelf (shelf v82)**: new tile after Creature Lab; creature-home.html in
+  the sw.js precache list, CACHE gameshelf-v82. Creature Lab v0.9 adds a "Take care of it" link to it in its Menu.
 - [x] **Dec 20 2026 Creature Lab on the shelf (shelf v81)**: new tile in the Old Video Games box after
   Creature Daycare; creature-lab.html added to the sw.js precache list, CACHE bumped to gameshelf-v81.
 
@@ -172,8 +174,34 @@ so it is not in Most Played or the shelf achievements (no GAME_KEYS / NAMES entr
 - [ ] Optional: record plays to `oopslab_games` (needs gamenight GAME_KEYS + achievements NAMES) **IDEA**
 - [ ] Art pass for the other contraptions and the moon (v0.6 detail is Test Yard + catapult) **IDEA**
 
+### Creature Home: take care of the creature he made  **ACTIVE**
+Path: `creature-home.html` · Current: **v0.3** (2026-12-21) · shelf **v82** (Old Video Games box, right after Creature Lab)
+The tamagotchi-style pet game. It reads his creatures straight from Creature Lab's save (`creature_lab_v1`), so the
+creature looks exactly like he built it; its own save is `creature_home_v1` (one pet record per creature id, with a copy
+of the creature so it survives being removed from the Lab). The drawing engine is COPIED from creature-lab.html at
+build time (build_home.py + home-src.html in the working folder): any engine change in the Lab needs a Home rebuild.
+v0.1 (Phase 1, the daily loop): five meters (Food, Fun, Splash, Rest, Love) that drain slowly in real time, even while
+closed (up to 24 h counted, never below 10, nothing dies). Cook (kitchen, pick up to 3 of 16 ingredients incl.
+marshmallow, stir 5 times, named dish), Splash (ocean, dips into the water), Paint (finger painting, the creature adds
+its own strokes, last 8 saved under Menu > Paintings), Music (8 note pads), Sleep (refuses the dark unless the
+night-light is on, if it dislikes The dark), Powers (all of its Lab powers incl. portal Teleport and Own gravity), Room
+temperature. Its Lab loves and dislikes change reactions (Cooking, Water, Making art, Music, Snacks bonuses; Veggies,
+Too hot/cold, Loud noises, Being rushed, Goodbyes, The dark complaints). Do-not-touch spots cost Love. Care gives XP:
+it grows Baby > Young > Grown > Elder (120 / 320 / 650) and earns stars. Menu: choose creature, Creature Lab, Paintings,
+Start over (confirm; keeps paintings), Sound, About, version check.
+v0.2 (break-it review fixes): paint closes on creature switch, short paintings keep the canvas open, Back asks
+before throwing a painting away, gallery holds 24, teleport cut short restores the creature, saves keep landing
+while asleep, no free growth from sleep or power spam, bigger swatches and slider, side-by-side layout from 520 px.
+v0.3 (Garrett's arms ruling: its arms are not fixed, they come out wherever it needs them): arm pieces slide around
+the edge of the body toward what it wants and stretch to reach it, then flow back. Tap empty space and it reaches
+there; it reaches for the pot when cooking and stirring, up for music notes, and out to hold up a finished painting.
+Arm pairs are split into a right and left arm for this. Lab v1.0 shares the engine change: gas now wells up from
+the middle and spreads out to the edge (evaporating from the inside out), and a part can carry _flip.
+- [ ] Next phases to rule on with Mot: what stars buy, events from its dislikes (thunder, spiders), story moments
+  as it grows, picking up and carrying objects with its arms
+
 ### Creature Lab: build your own creature, then wake it up  **ACTIVE**
-Path: `creature-lab.html` · Current: **v0.8** (2026-12-20) · shelf **v81** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
+Path: `creature-lab.html` · Current: **v1.0** (2026-12-21) · shelf **v82** (Old Video Games box, ARCADE_H, sits after Creature Daycare)
 Standalone creator, separate from the Daycare and the Creature Guide on purpose (he wants these creatures kept apart).
 Everything is generic building blocks: 14 body shapes plus drag-to-reshape (12 handles, mirror toggle), 4 growth stages,
 two-color body, patterns, a glowing core, glow. Made of: 14 materials plus Solid/Liquid/Gas sliders, Keeps shifting
