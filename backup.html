@@ -104,6 +104,8 @@
 <script src="sfx.js?v=5"></script>
 <script>
 const RESERVED="gn_backup_", AUTO="gn_backup_auto";
+/* logins and private messages on this address never go into, or come out of, a backup */
+function isPrivate(k){return /^(firebase:|tc\.)/.test(k);}
 /* What's New log, newest first. To add an entry, add one string to the top. */
 const WHATSNEW=[
   "<b>Knucklebones</b> and <b>Pig</b> now show up in the <b>Record Book</b>, and <b>Salon Dash</b> has a Rules button you can open mid-shift.",
@@ -136,7 +138,7 @@ function status(m,bad){const s=$("status");s.textContent=m||"";s.style.color=bad
 /* storage can be blocked (private mode, site data off): every access goes through these */
 function lsOK(){try{localStorage.length;return true;}catch(e){return false;}}
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
-function appKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(RESERVED)!==0)out.push(k);}}catch(e){}return out;}
+function appKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(RESERVED)!==0&&!isPrivate(k))out.push(k);}}catch(e){}return out;}
 function syncedHH(){return lsGet("gn_sync_hh");}
 function countSummary(data){
   let players=0,games=0,puzzles=0,recKeys=0;
@@ -157,7 +159,7 @@ function applyBundle(b,takeSnapshot){
   if(takeSnapshot){try{localStorage.setItem(AUTO,JSON.stringify(buildBundle()));}
     catch(e){throw new Error("Couldn't save a safety copy first (storage may be full), so nothing was changed. Use Create a backup and Save file to keep your current data, then try again.");}}
   appKeys().forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});            // clear current (keeps gn_backup_*)
-  const d=b.data;for(const k in d){if(k.indexOf(RESERVED)===0)continue;try{localStorage.setItem(k,d[k]);}catch(e){}}
+  const d=b.data;for(const k in d){if(k.indexOf(RESERVED)===0||isPrivate(k))continue;try{localStorage.setItem(k,d[k]);}catch(e){}}
 }
 function reloadApp(){try{location.reload();}catch(e){}}
 /* After a restore on a synced device, make the restored copy the household copy first;

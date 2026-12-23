@@ -1,7 +1,7 @@
 # Game Shelf: Roadmap
 
 Repo: `motbuchanan/gameshelf` · Live: https://motbuchanan.github.io/gameshelf/
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 This file is the single organizing record for the shelf: what each app is,
 what state it's in, what's shipped, and what's next. Update it when a version
@@ -15,6 +15,13 @@ ships or a decision changes. Keep entries short. Status tags:
 ---
 
 ## Shelf-wide
+
+- [x] **Dec 22 2026 Backups leave logins out (shelf v85)**: Create a backup, the daily
+  auto-snapshot and restore now skip Firebase logins (`firebase:...`) and the private
+  messenger (`tc....`), which share this address's storage. gamenight.js also cleans both
+  saved snapshots the next time any shelf page opens. Backup files saved before this date may still
+  hold a login: do not share them. Any new app here that stores something private must be
+  added to `isPrivateKey` in gamenight.js AND `isPrivate` in backup.html. CACHE gameshelf-v85.
 
 - [x] **Dec 21 2026 Arcade moves into this repo (shelf v84)**: the Arcade lives in the
   `arcade/` folder of this repo (flat files inside it), not its own repo. The present's

@@ -1616,6 +1616,18 @@ try{injectCSS();}catch(e){}
 /* auto-load the achievements engine on every page that uses the runtime */
 try{if(typeof document!=="undefined"&&typeof window!=="undefined"&&!window.Achievements){var _gnA=document.createElement("script");_gnA.src=((window.GN&&window.GN.base)||"")+"achievements.js";_gnA.async=true;document.head.appendChild(_gnA);}}catch(e){}
 
+/* Private keys on this address that no Game Shelf backup may hold: Firebase logins
+   (firebase:...) and the private messenger (tc....). Also removes them from snapshots
+   saved before Dec 22 2026. backup.html uses the same test. */
+window.GN.isPrivateKey=function(k){return /^(firebase:|tc\.)/.test(String(k));};
+try{["gn_backup_daily","gn_backup_auto"].forEach(function(slot){
+  var raw=localStorage.getItem(slot);if(!raw)return;var o;
+  try{o=JSON.parse(raw);}catch(e){if(/firebase:|"tc\./.test(raw))localStorage.removeItem(slot);return;}
+  if(!o||!o.data)return;var n=0;
+  Object.keys(o.data).forEach(function(k){if(window.GN.isPrivateKey(k)){delete o.data[k];n++;}});
+  if(n){localStorage.removeItem(slot);localStorage.setItem(slot,JSON.stringify(o));}
+});}catch(e){}
+
 /* once-a-day automatic local snapshot of all game data (silent fallback if no manual backup) */
 try{(function(){
   if(typeof localStorage==="undefined")return;
@@ -1624,6 +1636,6 @@ try{(function(){
   var cur=null;try{cur=JSON.parse(localStorage.getItem(SLOT));}catch(e){}
   if(cur&&cur.date===today)return;            // already captured today
   var data={};
-  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(RES)!==0)data[k]=localStorage.getItem(k);}
+  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(RES)!==0&&!window.GN.isPrivateKey(k))data[k]=localStorage.getItem(k);}
   try{localStorage.setItem(SLOT,JSON.stringify({app:"gameshelf",kind:"auto",date:today,data:data}));}catch(e){}
 })();}catch(e){}

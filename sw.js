@@ -6,7 +6,7 @@
    to seed offline copies; day-to-day edits need nothing.
    Activate deletes ONLY old gameshelf-* caches. Measure Up, Nazca, Stick, Two Cans
    and the rest of motbuchanan.com keep their own caches on the same origin. */
-const CACHE="gameshelf-v84";
+const CACHE="gameshelf-v85";
 const CORE=["index.html","gamenight.js","sfx.js","cardintro.js","bot.js","words.js","achievements.js","manifest.webmanifest",
   "icon192.png","icon512.png","iconmaskable512.png",
   "rules.html","records.html","achievements.html","highscores.html","howto.html","profiles.html","rulesdata.js","backup.html",
