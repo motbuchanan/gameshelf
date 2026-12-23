@@ -1,0 +1,101 @@
+// Two Cans database rules. v0.21, Dec 22 2026.
+// Publish by hand: Firebase console > Firestore Database > Rules > paste all of this > Publish.
+// Update the app on both devices BEFORE publishing. Versions before v0.21 cannot make game moves
+// under these rules.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function family() {
+      return request.auth != null
+        && request.auth.uid in ['7L7V5aoDOIgHQ0KFVBgiQrTJFyn1', 'GPhwTECjboYKkMcD47Iv1l4yEo93'];
+    }
+    function parent() {
+      return request.auth != null && request.auth.uid == '7L7V5aoDOIgHQ0KFVBgiQrTJFyn1';
+    }
+
+    // Empty, or a picture / sound held as text. Never a web address.
+    function media(v, start, n) {
+      return v is string && (v == '' || (v.size() > n && v.size() <= 900000 && v[0:n] == start));
+    }
+
+    match /rooms/main/messages/{msgId} {
+      allow read: if family();
+      allow create: if family()
+        && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'img', 'aud', 'ts'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.ts == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 100000
+        && media(request.resource.data.img, 'data:image/', 11)
+        && media(request.resource.data.aud, 'data:audio/', 11)
+        && (request.resource.data.text.size() > 0 || request.resource.data.img.size() > 0 || request.resource.data.aud.size() > 0);
+      allow delete: if family();
+      allow update: if false;
+    }
+
+    match /rooms/main/seen/{uid} {
+      allow read: if family();
+      allow write: if family()
+        && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+    }
+
+    // The kid's display name. Kept here so it never has to be in the public code.
+    match /rooms/main/settings/names {
+      allow read: if family();
+      allow write: if parent()
+        && request.resource.data.keys().hasOnly(['kid'])
+        && request.resource.data.kid is string
+        && request.resource.data.kid.size() > 0
+        && request.resource.data.kid.size() <= 20;
+    }
+
+    // Known fields only, and nothing oversized. The rules of each game are checked in the app.
+    function gameShape(g) {
+      return g.keys().hasOnly(['type', 'a', 'b', 'turn', 'status', 'winner', 'created', 'rev',
+            'board', 'h', 'v', 'owner', 'last', 'chain', 'fen', 'won', 'active',
+            'secretA', 'secretB', 'flipA', 'flipB', 'guessBy', 'guessIdx', 'correct',
+            'word', 'guessed', 'misses'])
+        && g.type in ['ttt', 'uttt', 'c4', 'checkers', 'chess', 'dots', 'guess', 'hang']
+        && g.status in ['playing', 'won', 'draw']
+        && g.a.size() <= 40 && g.b.size() <= 40 && g.a != g.b
+        && g.turn.size() <= 40 && g.winner.size() <= 40
+        && g.get('board', '').size() <= 81
+        && g.get('h', '').size() <= 30 && g.get('v', '').size() <= 30
+        && g.get('owner', '').size() <= 25 && g.get('won', '').size() <= 9
+        && g.get('last', '').size() <= 4 && g.get('fen', '').size() <= 100
+        && g.get('flipA', '').size() <= 24 && g.get('flipB', '').size() <= 24
+        && g.get('word', '').size() <= 20 && g.get('guessBy', '').size() <= 40
+        && g.get('guessed', []).size() <= 26;
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /rooms/main/games/{gameId} {
+      allow read, delete: if family();
+      allow create: if family()
+        && gameShape(request.resource.data)
+        && request.resource.data.status == 'playing'
+        && request.resource.data.rev == 0
+        && request.resource.data.created == request.time;
+      // A finished game cannot change. What was set at the start cannot change.
+      // Every move raises rev by exactly one, so a move made from an old board is refused.
+      // Flipping your own Guess Who cards is not a move.
+      allow update: if family()
+        && resource.data.status == 'playing'
+        && gameShape(request.resource.data)
+        && !changed().hasAny(['type', 'a', 'b', 'created', 'secretA', 'secretB', 'word'])
+        && (changed().hasOnly(['flipA', 'flipB'])
+            || request.resource.data.rev == resource.data.get('rev', 0) + 1);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
