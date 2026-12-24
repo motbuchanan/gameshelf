@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="v0.9 · Nov 12, 2026">
+<meta name="build" content="v1.1 · Dec 24, 2026">
 <title>Bloodstream</title>
 <style>
 :root{
@@ -142,6 +142,40 @@ p{line-height:1.4;font-size:18px;margin:6px 0}
 .mission .sub{font-size:14px}
 .mission .btn{margin-left:auto;min-height:48px;padding:6px 14px;font-size:17px}
 .mission.done{opacity:.55}
+/* v1.0: menu overlay, body select, stamp book */
+#badge{cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+#menu{position:fixed;inset:0;background:rgba(10,2,6,.84);display:none;align-items:center;justify-content:center;z-index:60;padding:14px}
+#menu.on{display:flex}
+#menu .card{width:min(100%,460px);max-height:100%;overflow:auto;margin:0}
+.menulist{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.bodies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.bodycard{display:flex;gap:12px;align-items:flex-end;background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);border-radius:18px;padding:12px 14px}
+.bodycard>div{flex:1;min-width:0}
+.bodycard b{font-size:21px}
+.bodycard.here{border-color:var(--teal)}
+.bodycard.locked{opacity:.75;background:rgba(0,0,0,.25)}
+.bodycard svg{flex:0 0 auto}
+.bodycard .beat{transform-box:fill-box;transform-origin:center;animation:beat 1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.35)}30%{transform:scale(1)}45%{transform:scale(1.2)}}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin-top:8px}
+.stamp{border:2px dashed var(--line);border-radius:16px;padding:10px;text-align:center;background:rgba(0,0,0,.25);opacity:.7}
+.stamp.on{border-style:solid;border-color:var(--gold);opacity:1;background:linear-gradient(180deg,var(--panel2),var(--panel));transform:rotate(-1.5deg)}
+.stamp.on:nth-child(even){transform:rotate(1.5deg)}
+.stamp .ic{font-size:38px;line-height:1.2}
+.stamp b{display:block;font-size:16px}
+.stamp p{font-size:14px;margin:4px 0 0;color:var(--dim)}
+.bodypill{display:inline-block;background:rgba(0,0,0,.3);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:17px;margin-top:6px}
+/* v1.1: quest log */
+.questnews{border-color:var(--gold)}
+.questdone{border-color:var(--gold)}
+.qstep{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.22)}
+.qstep p{font-size:16px;margin:2px 0 0;color:var(--dim)}
+.qstep b{font-size:17px}
+.qstep.later{opacity:.55}
+.qstep.now{outline:2px solid var(--gold)}
+.qmark{flex:0 0 30px;height:30px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700}
+.qstep.done .qmark{background:var(--green);color:#2a080e}
+.qstep.now .qmark{background:var(--gold);color:#2a080e}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -156,8 +190,9 @@ p{line-height:1.4;font-size:18px;margin:6px 0}
       <div class="meter" id="m-h2o" title="Water">💧<div class="bar"><i></i></div><span>0</span></div>
       <div class="meter coin">⭐ <span id="m-coin">0</span></div>
       <button class="btn ghost" id="btnJournal" style="min-height:48px;padding:4px 12px;font-size:15px">📖 Journal</button>
+      <button class="btn ghost" id="btnMenu" style="min-height:48px;padding:4px 12px;font-size:15px">☰ Menu</button>
     </div>
-    <div id="badge">v0.9 · Nov 12, 2026</div>
+    <div id="badge">v1.1 · Dec 24, 2026</div>
   </header>
   <main>
     <div class="scr" id="s-title"></div>
@@ -169,13 +204,17 @@ p{line-height:1.4;font-size:18px;margin:6px 0}
     <div class="scr" id="s-game"></div>
     <div class="scr" id="s-journal"></div>
     <div class="scr" id="s-end"></div>
+    <div class="scr" id="s-bodies"></div>
+    <div class="scr" id="s-stamps"></div>
+    <div class="scr" id="s-quests"></div>
   </main>
 </div>
 <div id="flash"></div>
 <div id="toast"></div>
+<div id="menu"></div>
 <script src="gamenight.js?v=14"></script>
 <script>
-/* BLOODSTREAM - v0.9 - Nov 12 2026 - Night Shift - built for Garrett */
+/* BLOODSTREAM - v1.1 - Dec 24 2026 - Life Cycle phase 2: Grown-Up body, quest lines */
 var VERSION=document.querySelector('meta[name=build]').getAttribute('content');
 var KEY='bloodstream_v1';
 
@@ -185,12 +224,41 @@ function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s);}c
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){mem[KEY]=P;}}
 
 /* ---------- persistent profile (across runs) ---------- */
-var P=load()||{runs:0,wins:0,bestStars:0,unlocked:['heart','stomach','bones','lab'],journal:{},mathLevel:0,sound:true,shake:true,seenIntro:false,bosses:{}};
-if(!P.journal)P.journal={};if(!P.bosses)P.bosses={};if(P.seenIntro==null)P.seenIntro=false;
-if(P.sound==null)P.sound=true;if(P.shake==null)P.shake=true;if(P.mathLevel==null||isNaN(P.mathLevel))P.mathLevel=0;if(!Array.isArray(P.unlocked)||P.unlocked.indexOf('heart')<0)P.unlocked=['heart','stomach','bones','lab'];if(!P.best)P.best={};if(!P.crew2)P.crew2={};if(!P.night)P.night='auto';if(!P.daily)P.daily={date:'',streak:0};if(P.runs==null)P.runs=0;if(P.wins==null)P.wins=0;if(P.bestStars==null)P.bestStars=0;
-/* v0.2 -> v0.3 migration: an old win already unlocked lungs; give the brain too */
-if(P.unlocked.indexOf('lungs')>=0&&P.unlocked.indexOf('brain')<0){P.unlocked.push('brain');P.bosses.sugar=true;}
-function syncUnlocks(){Object.keys(P.bosses).forEach(function(b){if(BOSSES[b]){BOSSES[b].unlocks.forEach(function(u){if(P.unlocked.indexOf(u)<0)P.unlocked.push(u);});Object.keys(CREW).forEach(function(c){if(CREW[c].unlock===b)P.crew2[c]=true;});}});save();}
+/* Save shape v2: settings and crew at the top, one save per body under P.bodies. */
+var SAVE_VERSION=2;
+var BODY_IDS=['kid','teen','adult','elder'];
+var KID_START=['heart','stomach','bones','lab'];
+function newBodySave(start){return {runs:0,wins:0,bestStars:0,unlocked:start.slice(),journal:{},bosses:{},best:{},flags:{},quests:{}};}
+function newProfile(){return {sv:SAVE_VERSION,body:'kid',bodies:{},stamps:{},mathLevel:0,sound:true,shake:true,seenIntro:false,crew2:{},night:'auto',daily:{date:'',streak:0}};}
+/* v0.9 and older kept one body's progress at the top of the save. Move it into bodies.kid. */
+function migrateSave(old){
+  if(old.sv===SAVE_VERSION)return old;
+  var p=newProfile(),kid=newBodySave(KID_START);
+  ['mathLevel','sound','shake','seenIntro','crew2','night','daily'].forEach(function(k){if(old[k]!=null)p[k]=old[k];});
+  ['runs','wins','bestStars','unlocked','journal','bosses','best'].forEach(function(k){if(old[k]!=null)kid[k]=old[k];});
+  p.bodies.kid=kid;
+  return p;
+}
+/* Fill in anything a damaged or older save is missing. */
+function repairBodySave(s,start){
+  var fresh=newBodySave(start);
+  Object.keys(fresh).forEach(function(k){if(s[k]==null||typeof s[k]!==typeof fresh[k])s[k]=fresh[k];});
+  if(!Array.isArray(s.unlocked))s.unlocked=[];
+  start.forEach(function(k){if(s.unlocked.indexOf(k)<0)s.unlocked.push(k);});
+  return s;
+}
+function repairProfile(p){
+  var fresh=newProfile();
+  Object.keys(fresh).forEach(function(k){if(p[k]==null)p[k]=fresh[k];});
+  if(isNaN(p.mathLevel))p.mathLevel=0;
+  if(!p.bodies.kid)p.bodies.kid=newBodySave(KID_START);
+  var kid=repairBodySave(p.bodies.kid,KID_START);
+  /* v0.2 -> v0.3: an old win already opened the lungs; give the brain too */
+  if(kid.unlocked.indexOf('lungs')>=0&&kid.unlocked.indexOf('brain')<0){kid.unlocked.push('brain');kid.bosses.sugar=true;}
+  return p;
+}
+var P=repairProfile(migrateSave(load()||newProfile()));
+var S=null; /* the save for the body being played. setBody() points it at P.bodies[id] */
 
 /* ---------- run state ---------- */
 var R=null;
@@ -201,8 +269,10 @@ function recordPlay(){var t0=R.started||Date.now(),t1=Date.now();
 function newRun(){
   R={started:Date.now(),o2:6,glu:6,h2o:6,coin:4,stars:0,at:'heart',sugar:0,steps:0,
      crew:{patchlet:3,oxinator:3,fighty:3},
-     done:{pizza:false,race:false,knee:false,sneeze:false,teeth:false,swim:false,bedtime:false,apple:false,flex:false,balance:false,eyespy:false,relay:false,wanted:false,chop:false},
+     done:{},miniDone:{},snacks:0,stress:0,clog:{},
      boss:null,visited:{heart:true},routes:[],eventsSeen:[],coach:true,combo:0};
+  Object.keys(MISSIONS).forEach(function(m){R.done[m]=false;});
+  seedClogs();
   Object.keys(P.crew2).forEach(function(k){if(P.crew2[k]&&CREW[k])R.crew[k]=3;});
 }
 function crewList(){return ['oxinator','fighty','patchlet'].concat(['nerve','antibody','enzyme'].filter(function(k){return P.crew2[k];}));}
@@ -316,7 +386,7 @@ var MISSIONS={
   chop:{nm:'Chop Shop',ic:'🧪',who:'stomach',sub:'Cut the food chains down to single bites',crew:'enzyme'}
 };
 var MYSTERIES=[
-  {id:'fat',nm:'Armor Fat',ic:'🛡️',text:'Most of the fat in your body is stored outside your organs to protect them, like padding.',by:'Garrett'},
+  {id:'fat',nm:'Armor Fat',ic:'🛡️',text:'Most of the fat in your body is stored outside your organs to protect them, like padding.',by:'the pod captain'},
   {id:'hiccup',nm:'Hiccups',ic:'❓',text:'Nobody is fully sure why we hiccup. The diaphragm muscle twitches and the throat snaps shut.',by:''},
   {id:'yawn',nm:'Yawn Contagion',ic:'😮',text:'Seeing someone yawn can make you yawn. Scientists still argue about why.',by:''},
   {id:'goose',nm:'Goosebumps',ic:'🐔',text:'Goosebumps are tiny muscles pulling your hairs up straight. It once helped fluffy ancestors look bigger and stay warm.',by:''},
@@ -326,6 +396,7 @@ var MYSTERIES=[
   {id:'tickle',nm:'No Self-Tickle',ic:'🤭',text:'You cannot tickle yourself. Your brain predicts your own touch and cancels the surprise.',by:''},
   {id:'crack',nm:'Knuckle Pop',ic:'👊',text:'The pop when you crack a knuckle is a gas bubble forming in the joint fluid. It is not bones.',by:''},
   {id:'heat',nm:'Body Furnace',ic:'🔥',text:'Your muscles make most of your body heat. Shivering is muscles twitching fast to warm you up.',by:''},
+  {id:'growpains',nm:'Growing Pains',ic:'🦵',text:'Growing pains are real leg aches that show up in the evening or at night and are gone by morning. Doctors are not sure what causes them. They do not actually come from bones growing.',by:''},
   {id:'earwax',nm:'Ear Guard',ic:'👂',text:'Earwax is a trap. It catches dust and bugs before they get deep in the ear, then slowly carries them out.',by:''}
 ];
 
@@ -394,7 +465,6 @@ function flash(){var f=document.getElementById('flash');f.style.transition='none
 function shake(){if(!P.shake)return;var a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake');}
 function punch(el){if(!el)return;el.classList.remove('punch');void el.offsetWidth;el.classList.add('punch');}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-document.getElementById('badge').onclick=function(){toast(VERSION);};
 document.body.addEventListener('pointerdown',function(e){if(e.target.closest('.btn,.node,.tab,.choice'))SFX.tap();},true);
 
 /* ---------- HUD ---------- */
@@ -412,7 +482,7 @@ function show(id){
   Array.prototype.forEach.call(document.querySelectorAll('.scr'),function(s){s.classList.toggle('on',s.id==='s-'+id);});
   cur=id;
 }
-function leaveJournal(){if(!R)title();else if(R.ended)show('end');else hub();}
+function leaveJournal(){if(!R)title();else if(R.ended)show('end');else if(!finishGameCard())hub();}
 document.getElementById('btnJournal').onclick=function(){if(cur==='game'&&G&&!G.over&&G.t>0){toast('Finish the game first');SFX.bad();return;}if(cur==='journal')leaveJournal();else journal();};
 
 /* ---------- SVG art ---------- */
@@ -436,23 +506,28 @@ function crewHtml(){
 
 /* ---------- TITLE ---------- */
 function title(){
+  R=null;awardStamps();
   var el=document.getElementById('s-title');var isN=applyNight();
-  el.innerHTML='<div class="wrap title">'+podSvg(150)+'<h2>BLOODSTREAM</h2><p class="sub">Garrett\'s crew. Inside a body. Nobody dies, but things get sticky.</p>'+(isN?'<div class="nightpill">🌙 NIGHT SHIFT is on. The germs got spooky.</div>':'')+''+
+  el.innerHTML='<div class="wrap title">'+podSvg(150)+'<h2>BLOODSTREAM</h2><p class="sub">Your crew. Inside a body. Nobody dies, but things get sticky.</p><div class="bodypill" style="border-color:'+BODY.color+'">'+BODY.nm+' body · age '+BODY.age+'</div>'+(isN?'<div class="nightpill">🌙 NIGHT SHIFT is on. The germs got spooky.</div>':'')+''+
     '<div class="row" style="max-width:520px;margin:14px auto 0"><button class="btn big" id="start" style="font-size:26px">🚀 Launch the Bubble Pod</button></div>'+
+    '<div class="row" style="max-width:520px;margin:8px auto 0"><button class="btn teal" id="tBodies">👤 Bodies</button><button class="btn ghost" id="tStamps">🏅 Stamps '+stampsEarned()+'/'+stampsTotal()+'</button><button class="btn ghost" id="tQuests">📜 Quests '+questsDoneCount(BODY.id)+'/'+bodyQuests(BODY.id).length+'</button></div>'+
     '<div class="row" style="max-width:520px;margin:8px auto 0"><button class="btn ghost" id="how">❓ How to play</button></div>'+
-    '<p class="sub" style="margin-top:14px">Trips: '+P.runs+' · Bosses beaten: '+Object.keys(P.bosses).filter(function(b){return BOSSES[b];}).length+'/'+Object.keys(BOSSES).length+' · Best stars: '+P.bestStars+' · Journal: '+journalPct()+'%</p>'+
+    '<p class="sub" style="margin-top:14px">Trips: '+S.runs+' · Bosses beaten: '+Object.keys(S.bosses).filter(function(b){return BOSSES[b];}).length+'/'+Object.keys(BOSSES).length+' · Best stars: '+S.bestStars+' · Journal: '+journalPct()+'%</p>'+
     '<p class="sub">📋 Body Report: '+(dailyDone()?'done today ✔':'ready at the Heart')+' · streak '+(P.daily.streak||0)+' · Crew: '+crewList().length+'/6</p>'+
     '<div class="row" style="max-width:520px;margin:6px auto 0"><button class="btn ghost" id="tSound">'+(P.sound?'🔊 Sound on':'🔇 Sound off')+'</button><button class="btn ghost" id="tShake">'+(P.shake?'📳 Shake on':'📴 Shake off')+'</button><button class="btn ghost" id="tNight">'+({auto:'🌙 Night: auto',on:'🌙 Night: always',off:'☀️ Night: off'})[P.night]+'</button><a class="btn ghost" href="index.html" style="text-decoration:none">📚 Shelf</a></div></div>';
   el.querySelector('#start').onclick=function(){if(!P.seenIntro)intro(true);else launch();};
   el.querySelector('#how').onclick=function(){intro(false);};
+  el.querySelector('#tBodies').onclick=screenBodySelect;
+  el.querySelector('#tStamps').onclick=screenStampBook;
+  el.querySelector('#tQuests').onclick=screenQuestLog;
   el.querySelector('#tSound').onclick=function(){P.sound=!P.sound;save();title();};
   el.querySelector('#tShake').onclick=function(){P.shake=!P.shake;save();title();};
   el.querySelector('#tNight').onclick=function(){P.night=P.night==='auto'?'on':P.night==='on'?'off':'auto';save();toast(P.night==='auto'?'Night Shift comes on after 7pm':P.night==='on'?'Night Shift always on':'Night Shift off');title();};
   show('title');
 }
 function launch(){
-  newRun();unlockJ('cell','oxinator');unlockJ('cell','fighty');unlockJ('cell','patchlet');unlockJ('organ','heart');hud();
-  hub(P.bosses.sugar?'The Brain says: Check in at the Brain for new missions. Keep the crew fed.':'The Brain says: Visit the Stomach, the Bones, and the Cell Lab and do their jobs. Then the Sugar Monster will show up here at the Heart.');
+  newRun();crewList().forEach(function(k){unlockJ('cell',k);});unlockJ('organ','heart');hud();
+  hub(S.bosses[BODY.firstBoss]?BODY.launchLater:BODY.launchFirst);
 }
 
 /* ---------- INTRO / HOW TO PLAY ---------- */
@@ -460,11 +535,11 @@ function intro(thenLaunch){
   var el=document.getElementById('s-intro');var i=0;
   var miniMap='<svg viewBox="0 0 400 130" style="width:100%;max-width:420px;display:block;margin:6px auto"><path d="M80 65 Q200 20 320 65" fill="none" stroke="#ffcc4d" stroke-width="10" stroke-linecap="round"/><path d="M80 65 Q200 120 320 65" fill="none" stroke="#5a1420" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10" opacity=".6"/><circle cx="80" cy="65" r="34" fill="#8e2736" stroke="#4fe3d2" stroke-width="4"/><text x="80" y="75" font-size="28" text-anchor="middle">❤️</text><circle cx="320" cy="65" r="34" fill="#5a1420" stroke="#ffcc4d" stroke-width="5"/><text x="320" y="75" font-size="28" text-anchor="middle">🍕</text><text x="320" y="118" font-size="14" font-weight="700" fill="#ffcc4d" text-anchor="middle">GO ▶</text><text x="80" y="118" font-size="14" font-weight="700" fill="#4fe3d2" text-anchor="middle">YOU ARE HERE</text></svg>';
   var cards=[
-    {pic:podSvg(120),h:'You are tiny.',p:'You shrank down and flew into a kid\'s body in the <b>Bubble Pod</b>. The body is a giant machine, and your crew helps keep it running.'},
+    {pic:podSvg(120),h:'You are tiny.',p:'You shrank down and flew into '+BODY.who.replace('the ','a ')+'\'s body in the <b>Bubble Pod</b>. The body is a giant machine, and your crew helps keep it running.'},
     {pic:'<div class="crew" style="justify-content:center">'+['oxinator','fighty','patchlet'].map(function(k){return '<div class="cell" style="flex:0 1 200px">'+cellSvg(k)+'<div><b>'+CREW[k].nm+'</b><span class="sub">'+CREW[k].kind+'</span></div></div>';}).join('')+'</div>',h:'Meet your crew',p:'<b>Oxinator</b> carries oxygen. <b>Fighty</b> fights germs. <b>Patchlet</b> patches leaks. Each one has 3 hearts of energy. Tired cells get a snack. Nobody dies.'},
     {pic:'<div class="meters3"><div><b>💨</b>Oxygen<br><span class="sub">air to breathe</span></div><div><b>🍪</b>Glucose<br><span class="sub">food fuel</span></div><div><b>💧</b>Water<br><span class="sub">keeps it flowing</span></div></div>',h:'Three tanks',p:'They are at the top of the screen. <b>Every trip between organs costs 1 oxygen and 1 water.</b> Buy more at the Heart\'s shop with ⭐ stars. Stars come from missions.'},
     {pic:miniMap,h:'How to travel',p:'A <b style="color:#ffcc4d">glowing gold path</b> means you can go there. <b>Tap the organ at the end of it</b>, or tap its GO button under the map. Dim dashed paths are too far for now. 🔒 means locked until you beat a boss.'},
-    {pic:'<div class="pic">🍭</div>',h:'Your mission',p:'Visit the <b>Stomach</b>, the <b>Bones</b>, and the <b>Cell Lab</b> and do their jobs. Then the <b>Sugar Monster</b> shows up at the Heart. Beat it to open more of the body. Every snack you eat makes the monster a little stronger, so spend wisely.'}
+    {pic:'<div class="pic">'+BODY.introIc+'</div>',h:'Your mission',p:BODY.introMission}
   ];
   function draw(){
     var c=cards[i];
@@ -505,8 +580,8 @@ var MODS={fast:'Everything comes 35% faster today.',long:'Extra 10 seconds on th
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function seedFrom(s){var x=2166136261;for(var i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}return function(){x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%100000)/100000;};}
 function dailyPick(){
-  var pool=DAILY.filter(function(d){if(d.crew&&!P.crew2[d.crew])return false;if(d.boss&&!P.bosses[d.boss])return false;return true;});
-  var r=seedFrom(todayKey()+'bloodstream');var d=pool[Math.floor(r()*pool.length)];return d;
+  var pool=DAILY.filter(function(d){if(d.crew&&!P.crew2[d.crew])return false;if(d.boss&&!S.bosses[d.boss])return false;return true;});
+  var r=seedFrom(todayKey()+'bloodstream'+(BODY.id==='kid'?'':BODY.id));var d=pool[Math.floor(r()*pool.length)];return d;
 }
 function dailyDone(){return P.daily.date===todayKey();}
 function dailyCard(){
@@ -527,9 +602,9 @@ var NIGHT_EVENTS=[
   {id:'dream',night:true,t:'Bad Dream',txt:'The kid is dreaming about a giant spider. The heart is racing even though nothing is really there.',ic:'🌙',
    c:[{l:'Oxinator, feed the racing heart',fx:{o2:-2,coin:3},r:'Extra oxygen for a fast heart. The dream passes. ⭐3.'},
       {l:'Wait it out',fx:{coin:1},r:'The heart slows down on its own. Dreams cannot hurt the body. 1 star.'}]},
-  {id:'growpain',night:true,t:'Growing Pains',txt:'The leg bones are stretching tonight. It aches a little. The Cell Lab is working overtime.',ic:'🦴',
-   c:[{l:'Deliver building fuel',fx:{glu:-2,coin:3,mystery:'growsleep'},r:'The bones take the fuel and grow a tiny bit longer. ⭐3.'},
-      {l:'Send a warm rub',fx:{h2o:-1,coin:1,mystery:'growsleep'},r:'Warm blood to the legs eases the ache. 1 star.'}]},
+  {id:'growpain',night:true,t:'Growing Pains',txt:'The legs ache tonight. Doctors call these growing pains, but nobody is sure what causes them. They are gone by morning.',ic:'🦴',
+   c:[{l:'Send a gentle rub',fx:{glu:-2,coin:3,mystery:'growpains'},r:'A leg rub eases the ache. It is real pain, but nothing is being hurt. ⭐3.'},
+      {l:'Send warm blood to the legs',fx:{h2o:-1,coin:1,mystery:'growpains'},r:'Warmth eases the ache. 1 star.'}]},
   {id:'sweat',night:true,t:'Night Sweats',txt:'Too many blankets. The body is dumping heat through the skin and losing water fast.',ic:'💦',
    c:[{l:'Open the skin vessels wide',fx:{h2o:-2,coin:2},r:'Heat pours out and the body cools. Cost 2 water. ⭐2.'},
       {l:'Kick off a blanket',fx:{coin:1},r:'The kid rolls over and kicks off a blanket in their sleep. Problem solved. 1 star.'}]},
@@ -545,14 +620,807 @@ var NIGHT_MYSTERIES=[
   {id:'dreameyes',nm:'Dream Eyes',ic:'👀',text:'During dreams your eyes dart around under your eyelids, but the rest of your body is switched off so you do not act the dream out.',by:''}
 ];
 
+/* ---------- KID BODY: organ rooms ---------- */
+/* What each organ screen says and which missions it offers. One table per body. */
+var ROOMS={
+  stomach:{txt:'The stomach is churning. Food becomes fuel here.',missions:['pizza','apple','chop']},
+  bones:{txt:'Inside the bone is the marrow factory, humming away.',missions:['race']},
+  lab:{txt:'🧬 The Cell Lab builds new cells. Spend 3 water to make 1 glucose from stored energy.',missions:['wanted'],note:'Patchlet is restless. A scraped knee could happen any time out on the trail.',noteUntil:'knee'},
+  lungs:{txt:'💨 Fresh air! The lungs fill the pod with oxygen.'},
+  brain:{txt:'🧠 Mission Control. The Brain has jobs for the crew. Finish them to call out the next boss.',missions:['sneeze','swim','teeth','bedtime','relay']},
+  skin:{txt:'✋ Sunshine on the skin makes vitamin D, which helps the whole crew.'},
+  kidneys:{txt:'💧 The kidneys clean the blood and keep the water right.'},
+  muscles:{txt:'💪 Muscles burn fuel and make heat. A good stretch keeps them from knotting up.',missions:['flex']},
+  teeth:{txt:'🦷 The front door. Food comes through here, and so do germs that like sugar.',note:'Brush Teeth is a Brain mission. The Cavity Crew boss shows up here once the teeth are clean and an Apple Snack is done.'},
+  eyes:{txt:'👁️ Look out through the kid\'s eyes. Pollen is floating in and hiding among the cells.',missions:['eyespy']},
+  ears:{txt:'👂 Deep in the ear, liquid loops tell the body which way is up.',missions:['balance']}
+};
+
+/* ---------- TEEN BODY (age 14) ---------- */
+/* Same map as the kid body, new facts, new jobs, new germs. Growth spurts, oil glands,
+   a late sleep clock and a bigger appetite. No reproductive content, by family ruling. */
+var TEEN_ORGANS={
+  heart:{nm:'Heart',ic:'❤️',x:500,y:300,fact:'The heart grows along with the rest of the body. A bigger heart pushes more blood with each beat, so it does not have to beat as often. A teen\'s resting heartbeat is slower than a little kid\'s.',desc:'Home base. Shop, rest, and pick a path.'},
+  stomach:{nm:'Stomach',ic:'🍕',x:250,y:440,fact:'A fast-growing teen can need more food energy than a grown-up. Feeling hungry all the time in a growth spurt is the body asking for building supplies.',desc:'The fuel station. This body is always hungry.'},
+  bones:{nm:'Bones',ic:'🦴',x:750,y:440,fact:'Bones get longer at growth plates: strips of rubbery cartilage near the ends of the long bones. When growing is finished, the plates harden into solid bone.',desc:'The growth plates are busy. This is where taller happens.'},
+  lab:{nm:'Cell Lab',ic:'🧬',x:500,y:90,fact:'Hormones are chemical messages that ride in the blood. A pea-sized gland under the brain, the pituitary, sends the ones that tell a body it is time to grow up.',desc:'Where cells are built. Hormone messages pass through here.'},
+  lungs:{nm:'Lungs',ic:'💨',x:230,y:150,fact:'The voice box sits at the top of the windpipe. In the teen years it grows, and the vocal cords inside get longer and thicker. Longer cords make a deeper voice.',desc:'Oxygen comes in here. The voice box is right upstairs.'},
+  brain:{nm:'Brain',ic:'🧠',x:770,y:150,fact:'A teen brain is still under construction. The part right behind the forehead, the part that plans ahead, is the last to finish. It is not done until the mid-twenties.',desc:'Mission control. The sleep clock in here is running late.'},
+  skin:{nm:'Skin',ic:'✋',x:80,y:300,fact:'Skin has two kinds of sweat glands. One kind works from the day you are born. The second kind, mostly in the armpits, switches on in the teen years.',desc:'Oil glands and sweat glands just got a lot busier.'},
+  kidneys:{nm:'Kidneys',ic:'💧',x:920,y:300,fact:'When the body sweats a lot, the kidneys save water by making less pee. Dark yellow pee is the kidneys saying: drink something.',desc:'The blood cleaners. Fresh water lives here.'},
+  muscles:{nm:'Muscles',ic:'💪',x:500,y:500,fact:'Teen hormones tell muscles to grow. Exercise makes them stronger, and they do their rebuilding afterward, while the body rests.',desc:'Bigger and stronger every month. Sports Day happens here.'},
+  teeth:{nm:'Teeth',ic:'🦷',x:80,y:90,fact:'By about age 13 most people have 28 adult teeth. Four more, the wisdom teeth, may show up years later, and many jaws do not have room for them.',desc:'All the baby teeth are gone. These ones have to last.'},
+  eyes:{nm:'Eyes',ic:'👁️',x:920,y:90,fact:'Eyeballs grow too. If an eyeball grows a little too long, faraway things look blurry. That is why many people first need glasses as kids or teens.',desc:'See what the teen sees.'},
+  ears:{nm:'Ears',ic:'👂',x:920,y:500,fact:'Growing fast can make a teen clumsy for a while. The brain has to learn where its longer arms and legs are.',desc:'Hearing and balance live here.'}
+};
+var TEEN_UNLOCK_BY={lungs:'cramp',brain:'cramp',teeth:'pore',kidneys:'sleep',eyes:'sleep',ears:'sleep'};
+var TEEN_GERMS={
+  cramp:{nm:'Cramp Crab',ic:'🦀',boss:true,fact:'A cramp is a muscle that squeezes tight and forgets to let go. Tired, overworked muscles get them most. A gentle stretch helps the muscle relax.'},
+  pore:{nm:'Pore Clogger',ic:'🛢️',boss:true,mini:true,fact:'Teen hormones tell the oil glands in the skin to make more oil. A pore plugged with oil and dead skin cells becomes a pimple. Dirt does not cause it.'},
+  sleep:{nm:'Sleep Thief',ic:'🌜',boss:true,mini:true,fact:'A teen brain lets out melatonin, the sleepy hormone, later at night than a kid brain does. Bright screens push it later still. Teens still need 8 to 10 hours of sleep.'},
+  flu:{nm:'Flu Fleet',ic:'🤒',boss:true,fact:'The flu comes from its own virus, and it hits harder than a cold. The virus changes a little every year, which is why there is a new flu shot every fall.'},
+  acne:{nm:'Skin Bacteria',ic:'🦠',fact:'Bacteria that live on everybody\'s skin can get trapped inside a clogged pore and multiply. That is what makes a pimple red and puffy.'},
+  athlete:{nm:'Foot Fungus',ic:'🍄',fact:'Athlete\'s foot is a fungus, a tiny cousin of mushrooms. It loves warm, damp places like sweaty shoes and locker room floors.'},
+  strep:{nm:'Strep Bacteria',ic:'🦠',fact:'Strep throat comes from bacteria, not a virus, so a doctor can treat it with antibiotics. Antibiotics do nothing against a virus like a cold.'},
+  cavity:GERMS.cavity,
+  pollen:GERMS.pollen
+};
+var TEEN_BOSSES={
+  cramp:{at:'muscles',needs:['sports','growth','breakfast'],unlocks:['lungs','brain'],blob:'#ff8a3a',hp:function(){return 12+R.sugar;},who:'fighty',fight:'bellybug',
+    intro:'The Cramp Crab is pinching the Muscles!',win:'Fighty pried the Cramp Crab loose. The LUNGS and the BRAIN are open on the map.',
+    how:'The Cramp Crab scuttles around and throws pinches. Tap the CRAB itself to loosen its grip. A pinch that lands counts as a miss. 8 misses and Fighty is out.',
+    lose:'Too many pinches landed and the muscle knotted up. Fighty needs a rest. Next time, chase the crab itself.',
+    loseFact:'A cramp lets go faster with a gentle stretch. Yanking on it does not help.'},
+  pore:{mini:true,at:'skin',needs:['sweat'],unlocks:['teeth'],blob:'#ffe08a',hp:function(){return 8;},who:'fighty',fight:'sugar',
+    intro:'MINI BOSS: the Pore Clogger is oozing over the Skin!',win:'Fighty cleared every pore. Mini boss down. The TEETH are open on the map.',
+    how:'MINI BOSS. Oil blobs are sliding toward the pores! Tap each one before it lands. 8 land and the pore clogs.',
+    lose:'Too much oil got through and a pore clogged. Fighty needs a rest. Come back and try again.',
+    loseFact:'Washing your face gently once or twice a day clears away extra oil. Scrubbing hard only makes skin angry.'},
+  sleep:{mini:true,at:'brain',needs:['voice'],unlocks:['kidneys','eyes','ears'],blob:'#6fb6ff',hp:function(){return 10;},who:'fighty',fight:'fever',gauge:'AWAKE',badIc:'📱',verb:'Sleepy drops',
+    intro:'MINI BOSS: the Sleep Thief is keeping the Brain awake!',win:'Lights out. The Sleep Thief is gone and Bedtime works again. The KIDNEYS, EYES and EARS are open on the map.',
+    how:'MINI BOSS. It is midnight and the Brain is wide awake. DRAG the pod. Catch the blue sleepy drops (melatonin). Dodge the glowing screens. If the AWAKE meter fills, the night is lost.',
+    lose:'Too many screens. The Brain stayed awake all night and Fighty is worn out. Next time, dodge the screens and catch the sleepy drops.',
+    loseFact:'Light from a screen tells the brain it is still daytime, so the brain holds back the sleepy hormone.'},
+  flu:{at:'lungs',needs:['voice','bedtime'],unlocks:[],blob:'#8ee86a',hp:function(){return 18+R.sugar;},who:'fighty',fight:'cold',limit:16,split:2.6,
+    intro:'The Flu Fleet has landed in the Lungs!',win:'Fighty sank the whole Flu Fleet. Every boss in the teen body is beaten.',
+    how:'The Flu Fleet copies itself FASTER than a cold. Leave one alone and it splits in two. Tap them down fast. 16 on screen and the Lungs are overrun.',
+    lose:'The fleet made too many copies and filled the Lungs. Fighty needs a rest. Next time, pop them before they split.',
+    loseFact:'With the flu, rest and drinks give the white cells time to catch up. A flu shot gives them a head start.'}
+};
+var TEEN_MISSIONS={
+  growth:{nm:'Growth Spurt',ic:'📏',who:'bones',sub:'Carry calcium to the growth plates'},
+  sports:{nm:'Sports Day',ic:'⚽',who:'muscles',sub:'Catch oxygen for working muscles'},
+  breakfast:{nm:'Big Breakfast',ic:'🍳',who:'stomach',sub:'Count out fuel for a growing body'},
+  sweat:{nm:'Sweat Patrol',ic:'💦',who:'skin',sub:'Cool the hot spots before they spread'},
+  voice:{nm:'Voice Crack',ic:'🎤',who:'lungs',sub:'Hit the notes in order with a brand new voice box'},
+  bedtime:{nm:'Bedtime',ic:'😴',who:'brain',sub:'Repair mode: heal everyone'},
+  teeth:{nm:'Brush Teeth',ic:'🦷',who:'teeth',sub:'Tap the cavity crew before they drill'},
+  eyespy:{nm:'Eye Spy',ic:'👁️',who:'eyes',sub:'Spot the pollen hiding among the cells'},
+  balance:{nm:'Dizzy Spin',ic:'👂',who:'ears',sub:'Catch the steady drops, dodge the wobbles'},
+  relay:{nm:'Reflex Test',ic:'⚡',who:'brain',sub:'Tap the relay stations in order, fast',crew:'nerve'},
+  wanted:{nm:'Wanted Poster',ic:'🛡️',who:'lab',sub:'Swat only the germ on the poster',crew:'antibody'},
+  chop:{nm:'Chop Shop',ic:'🧪',who:'stomach',sub:'Cut the food chains down to single bites',crew:'enzyme'}
+};
+var TEEN_ROOMS={
+  stomach:{txt:'🍕 This stomach was full an hour ago and it is growling again. Growing takes fuel.',missions:['breakfast','chop']},
+  bones:{txt:'🦴 The growth plates near the ends of the bones are stacking up new bone.',missions:['growth']},
+  lab:{txt:'🧬 The Cell Lab builds new cells. Spend 3 water to make 1 glucose from stored energy.',missions:['wanted'],note:'Hormone messages from the pituitary gland pass through here on their way to the whole body.'},
+  lungs:{txt:'💨 Fresh air! The lungs fill the pod with oxygen. Upstairs, the voice box is growing.',missions:['voice']},
+  brain:{txt:'🧠 Mission Control. The sleep clock in here runs late now. The Brain will not go to bed until the Sleep Thief is beaten.',missions:['bedtime','relay']},
+  skin:{txt:'✋ The oil glands and the new sweat glands are working overtime. Sunshine still makes vitamin D.',missions:['sweat']},
+  kidneys:{txt:'💧 The kidneys clean the blood and keep the water right.'},
+  muscles:{txt:'💪 These muscles are getting bigger. They burn a lot of fuel on game day.',missions:['sports']},
+  teeth:{txt:'🦷 28 adult teeth and no spares. Braces or not, they still need brushing.',missions:['teeth']},
+  eyes:{txt:'👁️ Look out through the teen\'s eyes. Pollen is floating in and hiding among the cells.',missions:['eyespy']},
+  ears:{txt:'👂 Deep in the ear, liquid loops tell the body which way is up.',missions:['balance']}
+};
+var TEEN_MYSTERIES=[
+  {id:'feetfirst',nm:'Feet First',ic:'👟',text:'In a growth spurt the hands and feet often grow first, and the rest of the body catches up later. That is why new shoes stop fitting so fast.',by:''},
+  {id:'voicecrack',nm:'Voice Cracks',ic:'🎤',text:'While the voice box is growing, the brain has to learn to steer the new, longer vocal cords. Until it does, the voice sometimes jumps high for a second.',by:''},
+  {id:'nightowl',nm:'Night Owl Clock',ic:'🦉',text:'A teen brain lets out its sleepy hormone later at night than a kid brain. Teens are not being lazy when they cannot fall asleep early. Their clock really did move.',by:''},
+  {id:'stink',nm:'Where Stink Comes From',ic:'👃',text:'Fresh sweat has almost no smell. The smell comes from bacteria on the skin eating the sweat. That is the reason for showers and deodorant.',by:''},
+  {id:'plates',nm:'Growth Plate Gaps',ic:'🦴',text:'On an X-ray, a growing kid\'s bones look like they have gaps near the ends. Those are the growth plates. Cartilage does not show up the way hard bone does.',by:''},
+  {id:'spurt',nm:'Fastest Year',ic:'📏',text:'In the fastest year of a growth spurt, a teen can grow 3 or 4 inches. The only time a person grows faster is as a baby or toddler.',by:''},
+  {id:'knees',nm:'Sore Sporty Knees',ic:'🦵',text:'Some sporty teens get a sore bump just below the knee. A strong tendon is tugging on a growth plate there. It settles down once growing is finished.',by:''},
+  {id:'hormone',nm:'Chemical Mail',ic:'✉️',text:'Nerves send messages like a phone call: fast and to one place. Hormones are more like mail dropped into the blood: slower, but every part of the body gets a copy.',by:''}
+];
+var TEEN_EVENTS=[
+  {id:'hungry',t:'Hungry Again',txt:'Lunch was an hour ago and the stomach is already growling. The growth plates are calling for supplies.',ic:'🍕',
+   c:[{l:'Scoop up a second lunch',fx:{glu:3},r:'+3 glucose. In a growth spurt, the body really does need the extra fuel.'},
+      {l:'Send it all to the bones',fx:{coin:2},r:'The bones take the fuel and stack up new bone. 2 stars.'}]},
+  {id:'zit',t:'A Pimple Is Forming',txt:'A pore on the forehead is plugged with oil. Skin bacteria are trapped inside and multiplying.',ic:'🛢️',
+   c:[{l:'Fighty, clear them out!',game:['swat','acne']},
+      {l:'Leave it alone and let it heal',fx:{coin:1,germ:'acne'},r:'Hands off. It heals on its own in a few days. Squeezing a pimple can push the mess deeper into the skin. 1 star.'}]},
+  {id:'locker',t:'Locker Room Floor',txt:'Bare feet on a damp floor. A fungus is looking for a warm, sweaty place to live.',ic:'🍄',
+   c:[{l:'Fighty, stomp it out!',game:['swat','athlete']},
+      {l:'Dry the feet and put on clean socks',fx:{h2o:-1,coin:1,germ:'athlete'},r:'Dry feet give the fungus nowhere to grow. 1 star.'}]},
+  {id:'latenight',t:'Wide Awake at 11',txt:'It is late, but the sleep clock says it is not bedtime yet. A phone is glowing on the pillow.',ic:'📱',
+   c:[{l:'Phone down, lights out',fx:{rest:1,mystery:'nightowl'},r:'In the dark, the brain finally lets out the sleepy hormone. Every crew cell gets 1 energy back.'},
+      {l:'One more video',fx:{crew:['oxinator',-1],coin:1,mystery:'nightowl'},r:'The screen light tells the brain it is still daytime. Oxinator is dragging tomorrow. 1 star.'}]},
+  {id:'sorethroat',t:'Scratchy Throat',txt:'The throat is red and it hurts to swallow. Strep bacteria have set up camp.',ic:'🦠',
+   c:[{l:'Fighty, attack!',game:['swat','strep']},
+      {l:'Tell a grown-up and see the doctor',fx:{coin:2,germ:'strep'},r:'The doctor does a quick throat swab and gives the right medicine. 2 stars for speaking up.'}]},
+  {id:'gym',t:'Gym Class',txt:'Running laps. Sweat is pouring out of the skin to dump the heat.',ic:'💦',
+   c:[{l:'Keep the sweat coming',fx:{h2o:-2,coin:2,mystery:'stink'},r:'Sweat dries off the skin and takes the heat with it. Cost 2 water. 2 stars.'},
+      {l:'Stop at the water fountain',fx:{h2o:2},r:'+2 water. The kidneys say thanks.'}]},
+  {id:'shoes',t:'Shoes Too Small. Again.',txt:'These shoes were new three months ago. The toes are jammed up against the front.',ic:'👟',
+   c:[{l:'Measure the feet',fx:{coin:1,mystery:'feetfirst'},r:'A whole size bigger. Feet often grow first. 1 star for noticing.'},
+      {l:'Send building fuel to the growth plates',fx:{glu:-2,coin:3,mystery:'feetfirst'},r:'The bones take the fuel and keep building. 3 stars from the Brain.'}]},
+  {id:'bigtest',t:'Big Test Tomorrow',txt:'The stomach has butterflies and the heart is beating fast. That is go-fast juice from being nervous.',ic:'📢',
+   c:[{l:'Take slow, deep breaths',fx:{o2:1,mystery:'hormone'},r:'Slow breathing tells the body the danger is not real. The heart settles. +1 oxygen.'},
+      {l:'Use the rush to study',fx:{glu:-1,coin:2,mystery:'hormone'},r:'Adrenaline is a hormone. It sharpens the brain for a little while and burns fuel doing it. 2 stars.'}]},
+  {id:'sorknee',t:'Sore Knee After Practice',txt:'There is a tender bump just below the kneecap. A tendon has been tugging on a growth plate all season.',ic:'🦵',
+   c:[{l:'Rest it and ice it',fx:{rest:1,mystery:'knees'},r:'Rest is the fix. Every crew cell gets 1 energy back.'},
+      {l:'Stretch the leg muscles gently',fx:{h2o:-1,coin:2,mystery:'knees'},r:'Loose muscles pull less on the sore spot. 2 stars.'}]}
+];
+var TEEN_DAILY=[
+  {kind:'growth',mod:'fast',story:'The teen grew half an inch this month. The growth plates want calcium, and they want it now.'},
+  {kind:'sports',mod:'double',story:'Two games in one day. The muscles need every bubble of oxygen.'},
+  {kind:'sweat',mod:'long',story:'Hottest day of the summer, and there is yard work to do.'},
+  {kind:'voice',mod:'fast',story:'Choir tryouts. The voice box picked today to act up.'},
+  {kind:'swat',arg:'acne',mod:'double',story:'Picture day is tomorrow. Of course there is a pimple.'},
+  {kind:'swat',arg:'athlete',mod:'long',story:'Somebody forgot shower shoes at the pool.'},
+  {kind:'eyespy',mod:'long',story:'Pollen season again. The eyes are itchy.'},
+  {kind:'boss',arg:'cramp',mod:'double',story:'The Cramp Crab is back for a rematch at the Muscles.',boss:'cramp'},
+  {kind:'boss',arg:'flu',mod:'double',story:'A new Flu Fleet sailed in. Rematch.',boss:'flu'}
+];
+
+/* ---------- GROWN-UP BODY (age 40) ---------- */
+/* Desk days, heartburn, stress headaches, a sore back, and plaque in the pipes.
+   Two things are new here: clogged vessels cost extra oxygen, and stress builds up. */
+var ADULT_ORGANS={
+  heart:{nm:'Heart',ic:'❤️',x:500,y:300,fact:'The heart feeds itself first, through its own arteries, each thinner than a drinking straw. Doctors have good ways to check on them and keep them open.',desc:'Home base. Shop, rest, and pick a path.'},
+  stomach:{nm:'Stomach',ic:'🍕',x:250,y:440,fact:'A ring of muscle at the top of the stomach works like a lid. When it lets acid splash up into the food pipe, the burn is called heartburn. It has nothing to do with the heart.',desc:'Lunch at the desk, again. Read the label first.'},
+  bones:{nm:'Bones',ic:'🦴',x:750,y:440,fact:'Bones are at their strongest around age 30. After that the body slowly takes away a little more bone than it builds, so the bone built when young has to last.',desc:'Done growing, still alive. Walking keeps them strong.'},
+  lab:{nm:'Cell Lab',ic:'🧬',x:500,y:90,fact:'The body makes all the cholesterol it needs, mostly in the liver. Cholesterol is not a villain. Every cell uses some to build its walls. Trouble starts when there is too much riding in the blood.',desc:'Where cells are built. The checkup happens here.'},
+  lungs:{nm:'Lungs',ic:'💨',x:230,y:150,fact:'A grown-up at rest breathes about 12 to 20 times a minute. A slow breath out tells the body to calm down, which is why deep breathing eases stress.',desc:'Oxygen comes in here.'},
+  brain:{nm:'Brain',ic:'🧠',x:770,y:150,fact:'Most headaches are tension headaches. Tight muscles in the neck and scalp, stress, and too little sleep or water can set one off. The brain itself cannot feel pain.',desc:'Mission control. It has a lot on its mind.'},
+  skin:{nm:'Skin',ic:'✋',x:80,y:300,fact:'Skin stays firm because of a strong protein called collagen. Grown-up skin makes a little less every year, and sunlight breaks it down faster. Sunscreen slows that.',desc:'The wall that keeps germs out. Sunshine here makes vitamin D.'},
+  kidneys:{nm:'Kidneys',ic:'💧',x:920,y:300,fact:'The kidneys help set blood pressure. Letting more salt and water out as pee means less fluid in the pipes, and less fluid means lower pressure.',desc:'The blood cleaners. They also mind the pressure.'},
+  muscles:{nm:'Muscles',ic:'💪',x:500,y:500,fact:'Muscles follow a use it or lose it rule at every age. Hours of sitting leave the back and hip muscles stiff and weak.',desc:'Stiff from sitting. They need to move.'},
+  teeth:{nm:'Teeth',ic:'🦷',x:80,y:90,fact:'Gums need care too. Floss clears the spot where a tooth meets the gum, where a brush cannot reach.',desc:'No more spares. Brush and floss.'},
+  eyes:{nm:'Eyes',ic:'👁️',x:920,y:90,fact:'In the mid-forties the lens inside the eye gets stiffer and cannot bend enough to focus up close. That is why so many grown-ups need reading glasses.',desc:'See what the grown-up sees.'},
+  ears:{nm:'Ears',ic:'👂',x:920,y:500,fact:'Tiny hair cells deep in the ear turn sound into nerve signals. Very loud sound can break them, and they do not grow back.',desc:'Hearing and balance live here.'}
+};
+var ADULT_UNLOCK_BY={kidneys:'backknot',skin:'backknot',teeth:'heartburn',brain:'plaque',eyes:'plaque',ears:'stress'};
+var ADULT_GERMS={
+  plaque:{nm:'Plaque Pack',ic:'🍔',boss:true,fact:'Artery plaque is a fatty paste that builds up inside vessel walls over many years. It narrows the pipe so less blood gets through. Moving more and eating more plants slows it down.'},
+  pressure:{nm:'Pressure Cooker',ic:'♨️',boss:true,fact:'Blood pressure is how hard blood pushes on the vessel walls. High pressure wears the pipes out over time. Less salt, more movement and good sleep all help bring it down. A doctor can check it in a minute, and it can be treated.'},
+  backknot:{nm:'Back Knot',ic:'🧶',boss:true,mini:true,fact:'Most backaches come from tired, tight muscles, not from the bones. Gentle movement helps a sore back heal faster than lying still.'},
+  heartburn:{nm:'Heartburn Hound',ic:'🐶',boss:true,mini:true,fact:'Heartburn is stomach acid in the wrong place. The stomach has a slime coat to protect it from acid. The food pipe above it does not.'},
+  stress:{nm:'Stress Squeeze',ic:'🗜️',boss:true,mini:true,fact:'Stress hormones are built for a quick emergency. When they stay switched on all day they tighten muscles, speed the heart and raise blood pressure.'},
+  sugar2:{nm:'Sugar Monster Returns',ic:'🍭',boss:true,mini:true,fact:'Insulin is the key that lets sugar out of the blood and into cells. After many years of too much fuel and too little moving, cells can stop listening to the key, and sugar piles up in the blood. This is the same monster from the kid body, all grown up.'},
+  salt:{nm:'Extra Salt',ic:'🧂',fact:'Salt makes the body hold on to water. More water in the blood means more push on the vessel walls. Most salt people eat is already inside packaged and restaurant food.'},
+  ldl:{nm:'LDL Carrier',ic:'🚚',fact:'Cholesterol rides through the blood inside tiny carriers. LDL carriers can drop their load into artery walls. HDL carriers pick up the extra and haul it back to the liver.'},
+  gumplaque:{nm:'Tooth Plaque Germs',ic:'🦷',fact:'The sticky film on teeth is also called plaque, but it is a different thing from artery plaque. Tooth plaque is a layer of living bacteria.'},
+  cold:GERMS.cold,
+  cavity:GERMS.cavity,
+  pollen:GERMS.pollen
+};
+var ADULT_BOSSES={
+  backknot:{mini:true,at:'muscles',needs:['desk'],unlocks:['kidneys','skin'],blob:'#ff8a3a',hp:function(){return 8;},who:'fighty',fight:'sugar',
+    intro:'MINI BOSS: the Back Knot is tightening the Muscles!',win:'Fighty worked the Back Knot loose. Mini boss down. The KIDNEYS and the SKIN are open on the map.',
+    how:'MINI BOSS. Knots are dropping onto the back muscles! Tap each one before it lands. 8 land and the back seizes up.',
+    lose:'Too many knots landed and the back locked up. Fighty needs a rest. Come back and try again.',
+    loseFact:'A stiff back loosens with gentle movement. A short walk does more for it than a day on the couch.'},
+  heartburn:{mini:true,at:'stomach',needs:['label'],unlocks:['teeth'],blob:'#b4ff7a',hp:function(){return 10;},who:'fighty',fight:'bellybug',
+    intro:'MINI BOSS: the Heartburn Hound is splashing acid up the food pipe!',win:'Fighty sent the Heartburn Hound back down. Mini boss down. The TEETH are open on the map.',
+    how:'MINI BOSS. The Heartburn Hound darts around flinging acid. Tap the HOUND itself to chase it down. Acid that lands counts as a miss. 8 misses and Fighty is out.',
+    lose:'Too much acid got past the lid. Fighty needs a rest. Next time, chase the hound itself.',
+    loseFact:'Lying down right after a big meal makes heartburn worse. Staying upright lets gravity keep the acid down.'},
+  plaque:{at:'heart',needs:['label','walk'],unlocks:['brain','eyes'],blob:'#ffe08a',hp:function(){return 16+R.sugar;},who:'fighty',fight:'cavity',wall:true,verb:'Scrubbed',clearsClogs:true,
+    intro:'The Plaque Pack is caking the Heart\'s own arteries!',win:'Fighty cleared the Plaque Pack off the artery wall and the map is clear. In a real body plaque does not come off in a day. Good food, exercise and sometimes medicine slow it down. The BRAIN and the EYES are open.',
+    how:'The Plaque Pack is pasting fat onto the artery wall along the bottom. Tap each builder before its patch hardens. Lose 4 pieces of wall and the fight is over.',
+    lose:'Four pieces of artery wall got caked over. Fighty needs a rest. Next time, scrub the builders off faster.',
+    loseFact:'Real plaque does not scrub off in a day. Doctors slow it down with food, exercise and sometimes medicine, and the earlier the better.'},
+  stress:{mini:true,at:'brain',needs:['checkup'],unlocks:['ears'],blob:'#b48bff',hp:function(){return 12;},who:'fighty',fight:'cold',limit:14,split:3,swarm:'Worries',
+    intro:'MINI BOSS: the Stress Squeeze is filling the Brain with worries!',win:'Fighty popped the last worry. Mini boss down and stress is back to zero. The EARS are open on the map.',
+    how:'MINI BOSS. Worries COPY themselves. Leave one alone too long and it splits in two. Tap them down fast. 14 on screen and the Brain is swamped.',
+    lose:'The worries multiplied faster than Fighty could pop them. Fighty needs a rest. Next time, deal with each one early.',
+    loseFact:'A worry gets bigger when it is left to spin. Writing it down or telling someone shrinks it.'},
+  sugar2:{mini:true,at:'lab',needs:['checkup','water'],unlocks:[],blob:'#ff6ad5',hp:function(){return 16+R.sugar*2;},who:'fighty',fight:'sugar',
+    intro:'MINI BOSS: the Sugar Monster is back, and it grew up too!',win:'Fighty beat the Sugar Monster again. Blood sugar is steady. Mini boss down.',
+    how:'MINI BOSS. The Sugar Monster from the kid body is back and bigger. Sugar blobs rain down, and it gets FASTER as it gets weaker. Tap each one before it lands. 8 land and Fighty is out.',
+    lose:'Too many sugar blobs got through. Fighty needs a snack and a rest. Come back and try again.',
+    loseFact:'A walk after a meal helps. Working muscles pull sugar out of the blood without needing much insulin.'},
+  pressure:{at:'kidneys',needs:['water','walk','desk','bedtime'],unlocks:[],blob:'#ff5a5a',hp:function(){return 20+R.sugar;},who:'fighty',fight:'fever',gauge:'PRESSURE',badIc:'🧂',verb:'Calm drops',
+    intro:'The Pressure Cooker is building pressure at the Kidneys!',win:'Fighty let the steam out of the Pressure Cooker. Every boss in the grown-up body is beaten.',
+    how:'The Pressure Cooker is pumping up the blood pressure! DRAG the pod. Catch the blue calm drops to bring the pressure down. Dodge the salt shakers. If the PRESSURE meter fills, the fight is over.',
+    lose:'The pressure went too high and Fighty had to back off. Next time, catch more calm drops and dodge the salt.',
+    loseFact:'High blood pressure usually has no feeling at all. The only way to know is to measure it, which is why checkups matter.'}
+};
+var ADULT_MISSIONS={
+  desk:{nm:'Desk Day',ic:'💻',who:'muscles',sub:'Tap the stiff spots before they set'},
+  label:{nm:'Label Reader',ic:'🏷️',who:'stomach',sub:'Add up the food label before lunch'},
+  walk:{nm:'Walk It Off',ic:'🚶',who:'bones',sub:'Catch steps, dodge the couch'},
+  water:{nm:'Water Break',ic:'🚰',who:'kidneys',sub:'Flush the extra salt, spare the red cells'},
+  checkup:{nm:'Checkup',ic:'🌡️',who:'lab',sub:'Run the tests in the right order'},
+  bedtime:{nm:'Bedtime',ic:'😴',who:'brain',sub:'Repair mode: heal everyone, stress to zero'},
+  teeth:{nm:'Brush Teeth',ic:'🦷',who:'teeth',sub:'Tap the cavity crew before they drill'},
+  eyespy:{nm:'Eye Spy',ic:'👁️',who:'eyes',sub:'Spot the pollen hiding among the cells'},
+  balance:{nm:'Dizzy Spin',ic:'👂',who:'ears',sub:'Catch the steady drops, dodge the wobbles'},
+  relay:{nm:'Reflex Test',ic:'⚡',who:'brain',sub:'Tap the relay stations in order, fast',crew:'nerve'},
+  wanted:{nm:'Wanted Poster',ic:'🛡️',who:'lab',sub:'Swat only the germ on the poster',crew:'antibody'},
+  chop:{nm:'Chop Shop',ic:'🧪',who:'stomach',sub:'Cut the food chains down to single bites',crew:'enzyme'}
+};
+var ADULT_ROOMS={
+  stomach:{txt:'🍕 Lunch is a vending machine snack eaten at the desk. Read the label before it goes in.',missions:['label','chop']},
+  bones:{txt:'🦴 These bones stopped growing years ago, but they are still alive. Carrying weight keeps them strong.',missions:['walk']},
+  lab:{txt:'🧬 The Cell Lab builds new cells. Spend 3 water to make 1 glucose from stored energy. The yearly checkup is run from here.',missions:['checkup','wanted']},
+  lungs:{txt:'💨 Fresh air! The lungs fill the pod with oxygen. A slow breath out calms the whole body.'},
+  brain:{txt:'🧠 Mission Control. Deadlines, bills and a to-do list. A good night of sleep clears the stress.',missions:['bedtime','relay']},
+  skin:{txt:'✋ Sunshine on the skin makes vitamin D. Sunscreen keeps its collagen from breaking down.'},
+  kidneys:{txt:'💧 The kidneys clean the blood, let extra salt out, and help set the blood pressure.',missions:['water']},
+  muscles:{txt:'💪 Eight hours in a chair. The back and hips are stiff and want to move.',missions:['desk']},
+  teeth:{txt:'🦷 No spare teeth left. Brush, and floss where the brush cannot reach.',missions:['teeth']},
+  eyes:{txt:'👁️ Look out through the grown-up\'s eyes. Pollen is floating in and hiding among the cells.',missions:['eyespy']},
+  ears:{txt:'👂 Deep in the ear, liquid loops tell the body which way is up.',missions:['balance']}
+};
+var ADULT_MYSTERIES=[
+  {id:'plaqueline',nm:'The Slow Paste',ic:'🍔',text:'Artery plaque takes many years to build and causes no feeling while it does. The first thin streaks can show up in the teen years.',by:''},
+  {id:'goodbad',nm:'Two Kinds of Carrier',ic:'🚚',text:'People say good and bad cholesterol, but the cholesterol is the same. The difference is the carrier. LDL carriers deliver it. HDL carriers take the extra back to the liver.',by:''},
+  {id:'silent',nm:'The Silent One',ic:'🤫',text:'High blood pressure is called silent because it usually cannot be felt. That is why doctors measure it at every checkup. It takes a minute, and it can be treated.',by:''},
+  {id:'nobrainpain',nm:'Painless Brain',ic:'🧠',text:'The brain has no pain sensors of its own. A headache is felt in the muscles, vessels and coverings around it.',by:''},
+  {id:'lid',nm:'The Stomach Lid',ic:'🔥',text:'Heartburn got its name because the burn is felt in the chest, near the heart. The heart is not involved at all.',by:''},
+  {id:'liftlegs',nm:'Lift With the Legs',ic:'📦',text:'The leg muscles are the biggest and strongest in the body. Bending the knees to lift lets them do the work instead of the small muscles of the back.',by:''},
+  {id:'discs',nm:'Jelly Cushions',ic:'🍩',text:'Between the bones of the spine sit squishy discs, a bit like jelly donuts. Slumping in a chair squeezes them harder than standing does.',by:''},
+  {id:'insulin',nm:'The Sugar Key',ic:'🔑',text:'Sugar cannot get into most cells by itself. A hormone called insulin works like a key that opens the door.',by:''}
+];
+var ADULT_EVENTS=[
+  {id:'deadline',t:'Big Deadline',txt:'The report is due at five and it is half done. Stress hormones are pouring into the blood.',ic:'⏰',
+   c:[{l:'Power through at the desk',fx:{coin:2,stress:2},r:'Done on time. 2 stars, but the shoulders are up around the ears. Stress went up.'},
+      {l:'Take a five minute walk first',fx:{o2:-1,coin:1,stress:-1},r:'A short walk burns off some of the stress hormones. The work goes faster afterward. 1 star.'}]},
+  {id:'headache',stressOnly:true,t:'Tension Headache',txt:'Too much stress for too long. The neck and scalp muscles have clamped down, and the head is pounding.',ic:'🗜️',
+   c:[{l:'Drink water and stretch the neck',fx:{h2o:-1,stress:-2,mystery:'nobrainpain'},r:'The tight muscles let go a little. Stress drops by 2.'},
+      {l:'Rest in a dark, quiet room',fx:{rest:1,stress:-3,mystery:'nobrainpain'},r:'Quiet and dark let the muscles relax. Every crew cell gets 1 energy back and stress drops by 3.'}]},
+  {id:'salty',t:'Salty Takeout',txt:'Dinner came in a paper bag and it was very, very salty. The body is holding on to extra water.',ic:'🧂',
+   c:[{l:'Fighty, clear the salt!',game:['swat','salt']},
+      {l:'Send it to the kidneys with extra water',fx:{h2o:-2,coin:1,germ:'salt'},r:'The kidneys let the extra salt out as pee. 1 star.'}]},
+  {id:'coffee',t:'Third Cup of Coffee',txt:'It is three in the afternoon and the brain is fading. There is a fresh pot in the break room.',ic:'☕',
+   c:[{l:'Drink the coffee',fx:{o2:1,coin:1,stress:1},r:'Caffeine blocks the brain\'s tired signal. The tiredness is still there, waiting for later. +1 oxygen, 1 star, a little more stress.'},
+      {l:'Drink a glass of water instead',fx:{h2o:2},r:'+2 water. Being a little dried out feels a lot like being tired.'}]},
+  {id:'stairs',t:'Stairs or Elevator?',txt:'The office is on the fourth floor. The elevator is right there.',ic:'🏢',
+   c:[{l:'Take the stairs',fx:{o2:-1,coin:2,clog:1,stress:-1},r:'The heart speeds up and blood rushes through the pipes. Moving every day keeps plaque from building. On this map, that thins every clog by one layer. 2 stars.'},
+      {l:'Take the elevator',fx:{coin:1},r:'Saves energy today. 1 star.'}]},
+  {id:'heavybox',t:'A Heavy Box',txt:'A big box of paper needs to go on a high shelf.',ic:'📦',
+   c:[{l:'Bend the knees and lift with the legs',fx:{coin:2,mystery:'liftlegs'},r:'The big leg muscles do the work. The back stays happy. 2 stars.'},
+      {l:'Bend over and yank it up',fx:{crew:['patchlet',-1],stress:1,mystery:'liftlegs'},r:'Twinge! A small back muscle got overstretched. Patchlet has repair work to do.'}]},
+  {id:'coworker',t:'Coworker Has a Cold',txt:'ACHOO. The person at the next desk is sneezing on the shared stapler.',ic:'🦠',
+   c:[{l:'Fighty, attack!',game:['swat','cold']},
+      {l:'Go wash hands with soap',fx:{h2o:-1,coin:1,germ:'cold'},r:'Soap and 20 seconds of scrubbing washes the virus down the drain. 1 star.'}]},
+  {id:'latesnack',t:'Midnight Snack',txt:'A big plate of leftovers at midnight, and the bed is right there.',ic:'🌙',
+   c:[{l:'Stay upright for a while first',fx:{coin:2,mystery:'lid'},r:'Gravity keeps the acid in the stomach where it belongs. 2 stars.'},
+      {l:'Lie down right away',fx:{crew:['oxinator',-1],mystery:'lid'},r:'Acid creeps up past the stomach lid. Heartburn. Oxinator gets no sleep.'}]},
+  {id:'dentist',t:'Dentist Visit',txt:'The dentist found a sticky film of bacteria hiding along the gum line.',ic:'🦷',
+   c:[{l:'Fighty, scrape it off!',game:['swat','gumplaque']},
+      {l:'Promise to floss every night',fx:{coin:1,germ:'gumplaque'},r:'Floss gets where the brush cannot. 1 star for the promise.'}]},
+  {id:'chairslump',t:'Slumped in the Chair',txt:'Three hours without moving. The spine is curled like a shrimp.',ic:'💺',
+   c:[{l:'Stand up and stretch',fx:{h2o:-1,coin:2,stress:-1,mystery:'discs'},r:'The discs in the spine spring back and blood moves again. 2 stars.'},
+      {l:'Five more minutes',fx:{stress:1,mystery:'discs'},r:'The discs stay squashed and the back muscles stiffen. Stress went up.'}]}
+];
+var ADULT_DAILY=[
+  {kind:'desk',mod:'fast',story:'Back to back meetings, all day, in the same chair.'},
+  {kind:'walk',mod:'double',story:'The car is in the shop. Everything is on foot today.'},
+  {kind:'water',mod:'long',story:'Pizza and chips at the office party. So much salt.'},
+  {kind:'checkup',mod:'fast',story:'Yearly physical. The doctor is running behind and moving quick.'},
+  {kind:'swat',arg:'salt',mod:'double',story:'Canned soup for lunch. Read that label next time.'},
+  {kind:'swat',arg:'cold',mod:'long',story:'Half the office is out sick, and the other half should be.'},
+  {kind:'boss',arg:'plaque',mod:'double',story:'The Plaque Pack is back at the Heart. Rematch.',boss:'plaque'},
+  {kind:'boss',arg:'pressure',mod:'double',story:'The Pressure Cooker is heating up again. Rematch.',boss:'pressure'}
+];
+
+/* ---------- CLOGGED VESSELS (grown-up body) ---------- */
+var CLOGS_PER_TRIP=4;       /* vessels that start a trip with plaque */
+var CLOGS_AFTER_SCRUB=2;    /* fewer once the Plaque Pack has been beaten */
+var CLOG_MAX=2;             /* layers of plaque on one vessel */
+var CLOG_SCRUB_MISSIONS={walk:true,label:true}; /* finishing these scrubs one layer off every clog */
+function linkKey(a,b){return a<b?a+'|'+b:b+'|'+a;}
+function clogLevel(a,b){return (R&&R.clog&&R.clog[linkKey(a,b)])||0;}
+function clogCount(){return R&&R.clog?Object.keys(R.clog).length:0;}
+function travelCost(k){return 1+clogLevel(R.at,k);}
+function seedClogs(){
+  R.clog={};
+  if(!BODY.clogs)return;
+  var want=S.flags.cleanPipes?CLOGS_AFTER_SCRUB:CLOGS_PER_TRIP;
+  /* Vessels the pod can reach right now get clogged first, so there is always plaque to find. */
+  var open=LINKS.filter(linkIsOpen),locked=LINKS.filter(function(l){return !linkIsOpen(l);});
+  while(want>0&&(open.length||locked.length)){
+    var pool=open.length?open:locked;
+    var l=pool.splice(rnd(pool.length),1)[0];
+    if(isOnlyWayOut(l))continue; /* a clog on an organ's single vessel would just force a drift home */
+    R.clog[linkKey(l[0],l[1])]=1+rnd(CLOG_MAX);
+    want--;
+  }
+}
+function openLinksAt(k){return LINKS.filter(function(l){return (l[0]===k||l[1]===k)&&linkIsOpen(l);}).length;}
+function isOnlyWayOut(l){return linkIsOpen(l)&&(openLinksAt(l[0])<=1||openLinksAt(l[1])<=1);}
+/* True when the pod has the oxygen and water for at least one vessel out of where it is. */
+function canAffordAnyExit(){
+  if(R.h2o<1)return false;
+  return Object.keys(ORGANS).some(function(k){return reachable(k)&&R.o2>=travelCost(k);});
+}
+function linkIsOpen(l){return S.unlocked.indexOf(l[0])>=0&&S.unlocked.indexOf(l[1])>=0;}
+function scrubClogs(layers){
+  if(!clogCount())return;
+  Object.keys(R.clog).forEach(function(k){R.clog[k]-=layers;if(R.clog[k]<=0)delete R.clog[k];});
+  toast(clogCount()?'Plaque slowed: one layer off every clog':'Every vessel on the map is clear!');
+}
+/* Called after the pod crosses a vessel. The first clog found is a Journal moment. */
+function noteClog(from,to){
+  if(!clogLevel(from,to))return;
+  unlockJ('mystery','plaqueline');unlockJ('germ','ldl');
+  questEvent('clog','any');
+}
+/* Yellow plaque blobs drawn on the middle of a clogged vessel on the map. */
+function clogSvg(l,a,b){
+  var n=clogLevel(l[0],l[1]);
+  if(!n)return '';
+  var cx=(a.x+b.x)/2+(a.y-b.y)*.125,cy=(a.y+b.y)/2+(b.x-a.x)*.125,s='';
+  for(var i=0;i<n;i++)s+='<circle cx="'+(cx+(i-(n-1)/2)*20)+'" cy="'+cy+'" r="11" fill="#ffe08a" stroke="#2a080e" stroke-width="3"/>';
+  return s;
+}
+
+/* ---------- STRESS (grown-up body) ---------- */
+var STRESS_MAX=5;
+var STRESS_HEADACHE_AT=3;      /* at this much stress, a headache card can interrupt a trip */
+var STRESS_HEADACHE_CHANCE=.6;
+var STRESS_RELIEF={desk:1,walk:2,bedtime:STRESS_MAX}; /* stress removed by finishing these missions */
+function addStress(n){
+  if(!BODY.stressy)return;
+  R.stress=Math.max(0,Math.min(STRESS_MAX,(R.stress||0)+n));
+}
+function stressHeadache(){
+  if(!BODY.stressy||(R.stress||0)<STRESS_HEADACHE_AT||Math.random()>STRESS_HEADACHE_CHANCE)return null;
+  return EVENTS.filter(function(e){return e.stressOnly;})[0]||null;
+}
+function stressHtml(){
+  if(!BODY.stressy)return '';
+  var n=R.stress||0,faces='';
+  for(var i=0;i<n;i++)faces+='😤';
+  return '<p class="sub" style="margin-top:8px">Stress: '+(faces||'calm')+(n>=STRESS_HEADACHE_AT?' · headache risk! Walk, stretch or sleep.':'')+'</p>';
+}
+
+/* ---------- MISSION AND BOSS HOOKS ---------- */
+/* One place that knows what else happens when a mission is finished or a boss is beaten. */
+function markMissionDone(m){
+  R.done[m]=true;
+  if(BODY.clogs&&CLOG_SCRUB_MISSIONS[m])scrubClogs(1);
+  if(STRESS_RELIEF[m])addStress(-STRESS_RELIEF[m]);
+  questEvent('mission',m);
+}
+function onBossBeaten(k){
+  var B=BOSSES[k];
+  if(B.clearsClogs){R.clog={};S.flags.cleanPipes=true;}
+  if(k==='stress'){addStress(-STRESS_MAX);unlockJ('mystery','nobrainpain');}
+  questEvent('boss',k);
+}
+function labelReader(){askMath('Label Reader: add up the label',finishLabelReader,null,'Back to map');}
+function finishLabelReader(){
+  markMissionDone('label');
+  R.glu=clamp(R.glu+3);R.coin+=3;
+  unlockJ('mystery','goodbad');hud();
+  var el=document.getElementById('s-shop');
+  el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">🏷️</div><h2>Label Reader</h2>'+
+    '<p>Numbers checked. The chips go back and an apple and some nuts come out instead. +3 glucose and ⭐3, and the Sugar meter does not go up.</p>'+
+    '<div class="fact">💡 Fiber is the part of plants the body cannot break down. In the gut it grabs on to some cholesterol and carries it out before it ever reaches the blood.</div>'+
+    '<div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
+  el.querySelector('#go').onclick=function(){hub();};
+}
+/* Swat games for things that are not green germs get their own words. */
+var SWAT_HOW={salt:'Too much salt in the blood! Tap the white salt grains so the kidneys can flush them. Do NOT tap the red cells, they are friends.'};
+var SWAT_PLURAL={salt:'salt grains',gumplaque:'tooth plaque germs',acne:'skin bacteria',athlete:'patches of foot fungus',strep:'strep bacteria'};
+function germPlural(k){return SWAT_PLURAL[k]||(GERMS[k]?GERMS[k].nm+' germs':'germs');}
+
+/* ---------- QUEST LINES ---------- */
+/* A quest is a short story told in ordered steps. Progress is saved per body, so it carries across trips.
+   Step "on" values: visit (arrive at an organ), mission (finish one), boss (beat one), clog (cross a clogged vessel). */
+var QUEST_REWARD_STARS=5;
+var QUESTS=[
+  {id:'sugartrail',body:'kid',ic:'🍭',nm:'The Sugar Trail',steps:[
+    {on:'visit',id:'stomach',todo:'Travel to the Stomach.',story:'The Stomach is where every bite of sugar first lands. The trail starts here.'},
+    {on:'mission',id:'pizza',todo:'Finish Pizza Night at the Stomach.',story:'Pizza fuel comes in slow, because fat takes a long time to melt.'},
+    {on:'mission',id:'apple',todo:'Finish the Apple Snack at the Stomach.',story:'Apple sugar comes with fiber, so it trickles in. Candy sugar arrives all at once. That is the Sugar Monster\'s favorite.'},
+    {on:'boss',id:'sugar',todo:'Beat the Sugar Monster at the Heart.',story:'The Sugar Monster is down. The crew now knows where it comes from, and how to starve it.'}]},
+  {id:'germpatrol',body:'kid',ic:'🦠',nm:'Germ Patrol',steps:[
+    {on:'mission',id:'sneeze',todo:'Finish Sneeze Attack at the Brain.',story:'A sneeze is the nose throwing germs out the front door. Fighty approves.'},
+    {on:'boss',id:'cold',todo:'Beat the Cold Virus at the Lungs.',story:'The Cold Virus could not make copies fast enough. Lock is taking notes for next time.'},
+    {on:'mission',id:'teeth',todo:'Finish Brush Teeth at the Brain.',story:'A clean tooth gives the Cavity Crew nothing to eat.'},
+    {on:'boss',id:'cavity',todo:'Beat the Cavity Crew at the Teeth.',story:'Patrol complete. Nose, lungs and teeth are all guarded.'}]},
+  {id:'steady',body:'kid',ic:'👂',nm:'Steady as You Go',steps:[
+    {on:'mission',id:'flex',todo:'Finish Stretch Out at the Muscles.',story:'Loose muscles first. A body cannot balance on a cramp.'},
+    {on:'mission',id:'balance',todo:'Finish Dizzy Spin at the Ears.',story:'The liquid loops in the ears settled. Up is up again.'},
+    {on:'mission',id:'eyespy',todo:'Finish Eye Spy at the Eyes.',story:'Eyes and ears work as a team. The brain checks one against the other to stay steady.'},
+    {on:'boss',id:'fever',todo:'Beat the Fever Dragon at the Brain.',story:'Cool head, steady body. The Brain is back in charge of the thermostat.'}]},
+  {id:'taller',body:'teen',ic:'📏',nm:'Taller by Friday',steps:[
+    {on:'mission',id:'breakfast',todo:'Finish Big Breakfast at the Stomach.',story:'Building supplies are on board: protein to build with and calcium to harden it.'},
+    {on:'mission',id:'growth',todo:'Finish Growth Spurt at the Bones.',story:'The growth plates stacked up new bone. It will be measurable by Friday. Maybe.'},
+    {on:'mission',id:'sports',todo:'Finish Sports Day at the Muscles.',story:'Bones grew first. Now the muscles have to stretch to fit them.'},
+    {on:'boss',id:'cramp',todo:'Beat the Cramp Crab at the Muscles.',story:'The Cramp Crab let go. Longer bones, looser muscles, a slightly taller teen.'}]},
+  {id:'nightowl',body:'teen',ic:'🦉',nm:'The Night Owl',steps:[
+    {on:'mission',id:'voice',todo:'Finish Voice Crack at the Lungs.',story:'While the voice box settles, something else is off. It is midnight and nobody is sleepy.'},
+    {on:'boss',id:'sleep',todo:'Beat the Sleep Thief at the Brain.',story:'The screens are off. The sleepy hormone finally shows up, late but working.'},
+    {on:'mission',id:'bedtime',todo:'Finish Bedtime at the Brain.',story:'Deep sleep at last. This is when the growth hormone goes out.'},
+    {on:'boss',id:'flu',todo:'Beat the Flu Fleet at the Lungs.',story:'A rested body fights better. The Flu Fleet never stood a chance.'}]},
+  {id:'skindeep',body:'teen',ic:'✋',nm:'Skin Deep',steps:[
+    {on:'mission',id:'sweat',todo:'Finish Sweat Patrol at the Skin.',story:'The new sweat glands work. So do the oil glands, a little too well.'},
+    {on:'boss',id:'pore',todo:'Beat the Pore Clogger at the Skin.',story:'Pores are clear. It was never about dirt. It was oil, and hormones turned the tap.'},
+    {on:'visit',id:'teeth',todo:'Travel to the Teeth.',story:'Skin is the outside wall. The mouth is the front gate. Both need daily upkeep now.'},
+    {on:'mission',id:'teeth',todo:'Finish Brush Teeth at the Teeth.',story:'Wall and gate both clean. Upkeep is a habit, not a rescue.'}]},
+  {id:'cholesterol',body:'adult',ic:'🍔',nm:'The Cholesterol Case',steps:[
+    {on:'clog',id:'any',todo:'Cross a clogged vessel. Look for yellow blobs on the map.',story:'Yellow paste on the vessel wall. The pod barely squeezed through. What is this stuff?'},
+    {on:'visit',id:'lab',todo:'Travel to the Cell Lab to find out what plaque is made of.',story:'The Lab has the answer: cholesterol, dropped off by LDL carriers. HDL carriers are supposed to haul the extra away.'},
+    {on:'mission',id:'label',todo:'Finish Label Reader at the Stomach.',story:'Less of the wrong fat coming in, more fiber to carry cholesterol out. The plaque has less to build with.'},
+    {on:'boss',id:'plaque',todo:'Beat the Plaque Pack at the Heart.',story:'Case closed. The crew knows what plaque is, and how a body keeps it from building.'}]},
+  {id:'underpressure',body:'adult',ic:'♨️',nm:'Under Pressure',steps:[
+    {on:'mission',id:'desk',todo:'Finish Desk Day at the Muscles.',story:'The stiff spots are loose. But the shoulders are still up by the ears. Something else is squeezing.'},
+    {on:'mission',id:'checkup',todo:'Finish the Checkup at the Cell Lab.',story:'The cuff says the pressure is high. It did not feel like anything, and that is the problem.'},
+    {on:'boss',id:'stress',todo:'Beat the Stress Squeeze at the Brain.',story:'With the worries popped, the vessels relax a little. One cause down.'},
+    {on:'boss',id:'pressure',todo:'Beat the Pressure Cooker at the Kidneys.',story:'Steam released. Less salt, more walking, better sleep. The gauge is back in the green.'}]},
+  {id:'fuelcheck',body:'adult',ic:'🌡️',nm:'Fuel Check',steps:[
+    {on:'mission',id:'label',todo:'Finish Label Reader at the Stomach.',story:'A late, greasy lunch got swapped for a better one. The stomach lid thanks you.'},
+    {on:'boss',id:'heartburn',todo:'Beat the Heartburn Hound at the Stomach.',story:'The acid is back where it belongs. Now, about all that sugar in the blood.'},
+    {on:'mission',id:'water',todo:'Finish Water Break at the Kidneys.',story:'Salt flushed, tanks topped up. The checkup still shows blood sugar running high.'},
+    {on:'boss',id:'sugar2',todo:'Beat the Sugar Monster at the Cell Lab.',story:'An old enemy, beaten again. The cells are listening to insulin, and the fuel is steady.'}]}
+];
+var questNews=[]; /* story lines waiting to be shown on the map screen */
+function bodyQuests(id){return QUESTS.filter(function(q){return q.body===id;});}
+function questProgress(id){return (S.quests&&S.quests[id])||0;}
+function questDone(q){return questProgress(q.id)>=q.steps.length;}
+function questsDoneCount(id){var s=P.bodies[id];if(!s||!s.quests)return 0;return bodyQuests(id).filter(function(q){return (s.quests[q.id]||0)>=q.steps.length;}).length;}
+/* A boss already beaten, a job already done this trip, or an organ the pod is sitting in counts the moment its step comes up. */
+function stepAlreadyMet(step){
+  if(step.on==='boss')return !!S.bosses[step.id];
+  if(!R)return false;
+  if(step.on==='mission')return !!R.done[step.id]; /* already done this trip, maybe a once-per-trip job */
+  if(step.on==='visit')return R.at===step.id;
+  return false;
+}
+function rewardQuest(q){
+  if(R){R.coin+=QUEST_REWARD_STARS;R.stars+=QUEST_REWARD_STARS;}
+  questNews.push({nm:q.nm,ic:q.ic,story:'QUEST COMPLETE. ⭐'+QUEST_REWARD_STARS+' and a new stamp.'});
+  if(R)SFX.win(); /* never at boot: nothing makes sound before a tap */
+}
+function advanceQuest(id){
+  var q=QUESTS.filter(function(x){return x.id===id;})[0];
+  if(!q||questDone(q))return;
+  var n=questProgress(id);
+  questNews.push({nm:q.nm,ic:q.ic,story:q.steps[n].story});
+  S.quests[id]=n+1;save();
+  if(questDone(q)){rewardQuest(q);awardStamps(!R);return;} /* quiet when no trip is running */
+  if(stepAlreadyMet(q.steps[n+1]))advanceQuest(id);
+}
+/* Something happened in the game. Move forward any quest in this body that was waiting for exactly that. */
+function questEvent(on,id){
+  bodyQuests(BODY.id).forEach(function(q){
+    if(questDone(q))return;
+    var step=q.steps[questProgress(q.id)];
+    if(step.on===on&&step.id===id)advanceQuest(q.id);
+  });
+}
+/* Run when a body is picked, so a quest never waits on a boss that is already beaten. */
+function settleQuests(){
+  bodyQuests(BODY.id).forEach(function(q){
+    if(!questDone(q)&&stepAlreadyMet(q.steps[questProgress(q.id)]))advanceQuest(q.id);
+  });
+  takeQuestNews(); /* nothing to announce on the title screen */
+}
+function takeQuestNews(){var list=questNews;questNews=[];return list;}
+function questNewsHtml(){
+  var list=takeQuestNews();
+  if(!list.length)return '';
+  var h=list.map(function(n){return '<p style="margin:6px 0"><b>'+n.ic+' '+esc(n.nm)+':</b> '+esc(n.story)+'</p>';}).join('');
+  return '<div class="card questnews"><b style="font-size:18px">📜 Quest update</b>'+h+'</div>';
+}
+function questHintHtml(){
+  var q=bodyQuests(BODY.id).filter(function(x){return !questDone(x);})[0];
+  if(!q)return '';
+  return '<p class="sub" style="margin-top:6px">📜 <b>'+esc(q.nm)+':</b> '+esc(q.steps[questProgress(q.id)].todo)+'</p>';
+}
+function questCardHtml(q){
+  var n=questProgress(q.id);
+  var steps=q.steps.map(function(st,i){
+    var state=i<n?'done':i===n?'now':'later';
+    return '<div class="qstep '+state+'"><span class="qmark">'+(i<n?'✔':i===n?'▶':(i+1))+'</span><div><b>'+esc(i>n?'???':st.todo)+'</b>'+(i<n?'<p>'+esc(st.story)+'</p>':'')+'</div></div>';
+  }).join('');
+  return '<div class="card'+(questDone(q)?' questdone':'')+'"><h2>'+q.ic+' '+esc(q.nm)+' · '+Math.min(n,q.steps.length)+'/'+q.steps.length+'</h2>'+steps+'</div>';
+}
+function screenQuestLog(){
+  var el=document.getElementById('s-quests');
+  var list=bodyQuests(BODY.id);
+  el.innerHTML='<div class="wrap"><h2>📜 '+BODY.nm+' Quests · '+questsDoneCount(BODY.id)+'/'+list.length+'</h2><p class="sub">Each quest is a story told in steps, in order. Progress is saved, so a quest can stretch over many trips. Finishing one pays ⭐'+QUEST_REWARD_STARS+' and a stamp.</p>'+list.map(questCardHtml).join('')+'<div class="row"><button class="btn ghost" id="back">◀ Back</button></div></div>';
+  el.querySelector('#back').onclick=leaveSideScreen;
+  show('quests');
+}
+
+/* ---------- BODIES ---------- */
+/* A body is a set of content tables on the same engine. setBody() points the engine at one. */
+var BOSSES_TO_UNLOCK_NEXT=2; /* full bosses (not mini bosses) to beat before the next body opens */
+var BODIES={
+  kid:{id:'kid',nm:'Kid',age:7,who:'the kid',ready:true,start:KID_START,color:'#4fe3d2',
+    blurb:'Where it all started. Scraped knees, sugar, colds and a Fever Dragon.',
+    ORGANS:ORGANS,LINKS:LINKS,VESSELS:VESSELS,UNLOCK_BY:UNLOCK_BY,GERMS:GERMS,BOSSES:BOSSES,MISSIONS:MISSIONS,MYSTERIES:MYSTERIES,EVENTS:EVENTS,DAILY:DAILY,ROOMS:ROOMS,
+    introIc:'🍭',introMission:'Visit the <b>Stomach</b>, the <b>Bones</b>, and the <b>Cell Lab</b> and do their jobs. Then the <b>Sugar Monster</b> shows up at the Heart. Beat it to open more of the body. Every snack you eat makes the monster a little stronger, so spend wisely.',
+    firstBoss:'sugar',
+    launchFirst:'The Brain says: Visit the Stomach, the Bones, and the Cell Lab and do their jobs. Then the Sugar Monster will show up here at the Heart.',
+    launchLater:'The Brain says: Check in at the Brain for new missions. Keep the crew fed.'},
+  teen:{id:'teen',nm:'Teen',age:14,who:'the teen',ready:true,start:['heart','stomach','bones','lab','skin','muscles'],color:'#ffcc4d',hungry:true,sleepBoss:'sleep',
+    blurb:'Growing fast. Always hungry, up too late, and the skin has opinions.',
+    ORGANS:TEEN_ORGANS,LINKS:LINKS,VESSELS:VESSELS,UNLOCK_BY:TEEN_UNLOCK_BY,GERMS:TEEN_GERMS,BOSSES:TEEN_BOSSES,MISSIONS:TEEN_MISSIONS,MYSTERIES:TEEN_MYSTERIES,EVENTS:TEEN_EVENTS,DAILY:TEEN_DAILY,ROOMS:TEEN_ROOMS,
+    introIc:'🦀',introMission:'This body is 14 and growing fast, so it burns extra glucose. Do the jobs at the <b>Muscles</b>, the <b>Bones</b>, and the <b>Stomach</b>. Then the <b>Cramp Crab</b> shows up at the Muscles. Watch for <b>mini bosses</b> at the Skin and the Brain.',
+    firstBoss:'cramp',
+    launchFirst:'The Brain says: This body is 14 and growing fast. It burns extra glucose, so keep that tank up. Do the jobs at the Muscles, the Bones, and the Stomach to call out the Cramp Crab.',
+    launchLater:'The Brain says: The boss board at the Brain shows who is next. Mini bosses hide at the Skin and the Brain.'},
+  adult:{id:'adult',nm:'Grown-Up',age:40,who:'the grown-up',ready:true,start:['heart','stomach','bones','lab','lungs','muscles'],color:'#ff8a3a',clogs:true,stressy:true,
+    blurb:'Desk days, heartburn, stress headaches and clogged pipes.',
+    ORGANS:ADULT_ORGANS,LINKS:LINKS,VESSELS:VESSELS,UNLOCK_BY:ADULT_UNLOCK_BY,GERMS:ADULT_GERMS,BOSSES:ADULT_BOSSES,MISSIONS:ADULT_MISSIONS,MYSTERIES:ADULT_MYSTERIES,EVENTS:ADULT_EVENTS,DAILY:ADULT_DAILY,ROOMS:ADULT_ROOMS,
+    introIc:'🍔',introMission:'This body is 40. Some vessels are <b>clogged with plaque</b> and cost extra oxygen to cross, and <b>stress</b> builds up until it turns into a headache. Do the jobs at the <b>Muscles</b>, the <b>Stomach</b> and the <b>Bones</b>. The <b>Plaque Pack</b> is waiting at the Heart.',
+    firstBoss:'plaque',
+    launchFirst:'The Brain says: This body is 40. Yellow blobs on the map are plaque, and those vessels cost extra oxygen. Read a label at the Stomach and take a walk at the Bones to thin them out, then face the Plaque Pack here at the Heart.',
+    launchLater:'The Brain says: Watch the stress meter. The boss board at the Brain and the Quest log show what is next.'},
+  elder:{id:'elder',nm:'Elder',age:78,who:'the elder',ready:false,color:'#b48bff',blurb:'Creaky joints, a sore back, and an immune system that remembers everything.'}
+};
+var BODY=null; /* the body being played */
+function setBody(id){
+  var b=BODIES[id];
+  BODY=b;
+  ORGANS=b.ORGANS;LINKS=b.LINKS;VESSELS=b.VESSELS;UNLOCK_BY=b.UNLOCK_BY;GERMS=b.GERMS;
+  BOSSES=b.BOSSES;MISSIONS=b.MISSIONS;MYSTERIES=b.MYSTERIES;EVENTS=b.EVENTS;DAILY=b.DAILY;ROOMS=b.ROOMS;
+  if(!P.bodies[id])P.bodies[id]=newBodySave(b.start);
+  S=repairBodySave(P.bodies[id],b.start);
+  P.body=id;R=null;
+  settleQuests();
+}
+function fullBossesBeaten(id){
+  var b=BODIES[id],s=P.bodies[id];
+  if(!b.ready||!s)return 0;
+  return Object.keys(b.BOSSES).filter(function(k){return !b.BOSSES[k].mini&&s.bosses[k];}).length;
+}
+function isBodyUnlocked(id){
+  var i=BODY_IDS.indexOf(id);
+  if(i<=0)return true;
+  return fullBossesBeaten(BODY_IDS[i-1])>=BOSSES_TO_UNLOCK_NEXT;
+}
+/* Organs a beaten boss opens, and crew a beaten boss recruits, for every body with a save. */
+function syncUnlocks(){
+  BODY_IDS.forEach(function(id){
+    var b=BODIES[id],s=P.bodies[id];
+    if(!b.ready||!s)return;
+    Object.keys(s.bosses).forEach(function(k){
+      if(!b.BOSSES[k])return;
+      b.BOSSES[k].unlocks.forEach(function(u){if(s.unlocked.indexOf(u)<0)s.unlocked.push(u);});
+      Object.keys(CREW).forEach(function(c){if(CREW[c].unlock===k)P.crew2[c]=true;});
+    });
+  });
+  save();
+}
+/* Night Shift cards go into every playable body. Growing Pains stays a kid card. */
+/* Every saved body gets repaired at boot, not only the one being played. */
+function repairAllBodies(){
+  BODY_IDS.forEach(function(id){
+    var s=P.bodies[id];
+    if(!BODIES[id].ready||s==null)return;
+    if(typeof s!=='object'){P.bodies[id]=newBodySave(BODIES[id].start);return;}
+    repairBodySave(s,BODIES[id].start);
+  });
+}
+function addNightContent(){
+  NIGHT_MYSTERIES.forEach(function(m){MYSTERIES.push(m);TEEN_MYSTERIES.push(m);ADULT_MYSTERIES.push(m);});
+  NIGHT_EVENTS.forEach(function(e){EVENTS.push(e);if(e.id!=='growpain'){TEEN_EVENTS.push(e);ADULT_EVENTS.push(e);}});
+}
+/* Shared text says "the kid". Swap in whoever this body is. */
+function sayWho(text){
+  if(BODY.id==='kid')return text;
+  var name=BODY.who,cap=name.charAt(0).toUpperCase()+name.slice(1);
+  return text.replace(/\bthe kid\b/g,name).replace(/\bThe kid\b/g,cap);
+}
+var GROWTH_BURN_EVERY=3; /* teen body: every third trip between organs costs 1 extra glucose */
+function burnGrowthFuel(){
+  if(!BODY.hungry||R.steps%GROWTH_BURN_EVERY!==0||R.glu<1)return;
+  R.glu-=1;toast('Growth spurt! '+sayWho('The kid')+' burned 1 extra glucose.');
+}
+
+/* ---------- STAMP BOOK ---------- */
+function cardCount(id,type){
+  var b=BODIES[id];
+  if(type==='organ')return Object.keys(b.ORGANS).length;
+  if(type==='germ')return Object.keys(b.GERMS).length;
+  if(type==='vessel')return Object.keys(b.VESSELS).length;
+  return b.MYSTERIES.length;
+}
+function cardsFound(s,type){return Object.keys(s.journal).filter(function(k){return k.indexOf(type+':')===0;}).length;}
+function hasAll(id,type){return function(s){return cardsFound(s,type)>=cardCount(id,type);};}
+function beat(k){return function(s){return !!s.bosses[k];};}
+function beatAll(id){return function(s){return Object.keys(BODIES[id].BOSSES).every(function(k){return s.bosses[k];});};}
+var STAMPS=[
+  {id:'k_trip',body:'kid',ic:'🚀',nm:'First Trip',hint:'Finish a trip in the kid body.',test:function(s){return s.runs>=1;}},
+  {id:'k_sugar',body:'kid',ic:'🍭',nm:'Sugar Slayer',hint:'Beat the Sugar Monster.',test:beat('sugar')},
+  {id:'k_bosses',body:'kid',ic:'🏆',nm:'Kid Body Champion',hint:'Beat all 5 bosses in the kid body.',test:beatAll('kid')},
+  {id:'k_organs',body:'kid',ic:'❤️',nm:'Full Tour',hint:'Visit all 12 organs.',test:hasAll('kid','organ')},
+  {id:'k_vessels',body:'kid',ic:'🧵',nm:'Tube Mapper',hint:'Travel down every vessel.',test:hasAll('kid','vessel')},
+  {id:'k_germs',body:'kid',ic:'🦠',nm:'Germ Catalog',hint:'Find every germ card.',test:hasAll('kid','germ')},
+  {id:'k_myst',body:'kid',ic:'❓',nm:'Mystery Solver',hint:'Find every mystery card. Some only show up at night.',test:hasAll('kid','mystery')},
+  {id:'k_crew',body:'kid',ic:'⚡',nm:'Full Crew',hint:'Recruit Zap, Lock and Snip.',test:function(){return !!(P.crew2.nerve&&P.crew2.antibody&&P.crew2.enzyme);}},
+  {id:'k_night',body:'kid',ic:'🌙',nm:'Night Shift Win',hint:'Beat a boss during Night Shift.',test:function(s){return !!s.flags.nightWin;}},
+  {id:'k_nosnack',body:'kid',ic:'🍎',nm:'No Snack Trip',hint:'Finish a trip without one snack or rest.',test:function(s){return !!s.flags.noSnack;}},
+  {id:'k_streak',body:'kid',ic:'📋',nm:'Three Day Streak',hint:'Do the Body Report three days in a row.',test:function(){return P.daily.streak>=3;}},
+  {id:'k_ten',body:'kid',ic:'🔟',nm:'Ten Trips',hint:'Finish 10 trips in the kid body.',test:function(s){return s.runs>=10;}},
+  {id:'t_trip',body:'teen',ic:'🚀',nm:'Teen Trip',hint:'Finish a trip in the teen body.',test:function(s){return s.runs>=1;}},
+  {id:'t_cramp',body:'teen',ic:'🦀',nm:'Crab Cracker',hint:'Beat the Cramp Crab.',test:beat('cramp')},
+  {id:'t_pore',body:'teen',ic:'🛢️',nm:'Clear Skin',hint:'Beat the Pore Clogger mini boss at the Skin.',test:beat('pore')},
+  {id:'t_sleep',body:'teen',ic:'🌜',nm:'Lights Out',hint:'Beat the Sleep Thief mini boss at the Brain.',test:beat('sleep')},
+  {id:'t_flu',body:'teen',ic:'🤒',nm:'Flu Fighter',hint:'Beat the Flu Fleet.',test:beat('flu')},
+  {id:'t_organs',body:'teen',ic:'❤️',nm:'Teen Tour',hint:'Visit all 12 organs in the teen body.',test:hasAll('teen','organ')},
+  {id:'t_germs',body:'teen',ic:'🦠',nm:'Teen Germ Catalog',hint:'Find every germ card in the teen body.',test:hasAll('teen','germ')},
+  {id:'t_myst',body:'teen',ic:'❓',nm:'Teen Mysteries',hint:'Find every mystery card in the teen body.',test:hasAll('teen','mystery')},
+  {id:'t_night',body:'teen',ic:'🌙',nm:'Teen Night Win',hint:'Beat a teen boss during Night Shift.',test:function(s){return !!s.flags.nightWin;}},
+  {id:'t_nosnack',body:'teen',ic:'🍳',nm:'Hungry Hero',hint:'Finish a teen trip without one snack or rest.',test:function(s){return !!s.flags.noSnack;}},
+  {id:'t_stars',body:'teen',ic:'⭐',nm:'Star Haul',hint:'Earn 25 stars in one teen trip.',test:function(s){return s.bestStars>=25;}},
+  {id:'t_tall',body:'teen',ic:'📏',nm:'Growth Champion',hint:'Catch 15 calcium blocks in one Growth Spurt.',test:function(s){return (s.best.growth||0)>=15;}},
+  {id:'a_trip',body:'adult',ic:'🚀',nm:'Grown-Up Trip',hint:'Finish a trip in the grown-up body.',test:function(s){return s.runs>=1;}},
+  {id:'a_plaque',body:'adult',ic:'🍔',nm:'Pipe Cleaner',hint:'Beat the Plaque Pack.',test:beat('plaque')},
+  {id:'a_pressure',body:'adult',ic:'♨️',nm:'Steam Release',hint:'Beat the Pressure Cooker.',test:beat('pressure')},
+  {id:'a_knot',body:'adult',ic:'🧶',nm:'Knot Untied',hint:'Beat the Back Knot mini boss at the Muscles.',test:beat('backknot')},
+  {id:'a_hound',body:'adult',ic:'🐶',nm:'Good Dog',hint:'Beat the Heartburn Hound mini boss at the Stomach.',test:beat('heartburn')},
+  {id:'a_stress',body:'adult',ic:'🗜️',nm:'Unsqueezed',hint:'Beat the Stress Squeeze mini boss at the Brain.',test:beat('stress')},
+  {id:'a_sugar',body:'adult',ic:'🍭',nm:'Old Enemy',hint:'Beat the grown-up Sugar Monster at the Cell Lab.',test:beat('sugar2')},
+  {id:'a_organs',body:'adult',ic:'❤️',nm:'Grown-Up Tour',hint:'Visit all 12 organs in the grown-up body.',test:hasAll('adult','organ')},
+  {id:'a_germs',body:'adult',ic:'🦠',nm:'Grown-Up Germ Catalog',hint:'Find every germ card in the grown-up body.',test:hasAll('adult','germ')},
+  {id:'a_myst',body:'adult',ic:'❓',nm:'Grown-Up Mysteries',hint:'Find every mystery card in the grown-up body.',test:hasAll('adult','mystery')},
+  {id:'a_pipes',body:'adult',ic:'🧽',nm:'Clean Pipes',hint:'Finish a grown-up trip with no clogged vessels left.',test:function(s){return !!s.flags.cleanTrip;}},
+  {id:'a_calm',body:'adult',ic:'😌',nm:'Cool Head',hint:'Finish a grown-up trip with zero stress.',test:function(s){return !!s.flags.calmTrip;}}
+];
+/* Every quest line gets its own stamp. */
+QUESTS.forEach(function(q){
+  STAMPS.push({id:'q_'+q.id,body:q.body,ic:'📜',nm:q.nm,hint:'Finish the quest "'+q.nm+'".',test:function(s){return (s.quests[q.id]||0)>=q.steps.length;}});
+});
+
+function stampsEarned(bodyId){return STAMPS.filter(function(st){return P.stamps[st.id]&&(!bodyId||st.body===bodyId);}).length;}
+function stampsTotal(bodyId){return STAMPS.filter(function(st){return !bodyId||st.body===bodyId;}).length;}
+/* Check every stamp. Returns the names of stamps earned just now. */
+function awardStamps(quiet){
+  var fresh=[];
+  STAMPS.forEach(function(st){
+    var s=P.bodies[st.body];
+    if(P.stamps[st.id]||!s||!st.test(s))return;
+    P.stamps[st.id]=1;fresh.push(st.nm);
+  });
+  if(!fresh.length)return fresh;
+  save();
+  if(!quiet){toast('🏅 New stamp: '+fresh[0]+(fresh.length>1?' and '+(fresh.length-1)+' more':''));SFX.coin();}
+  return fresh;
+}
+function screenStampBook(){
+  var el=document.getElementById('s-stamps');
+  var groups=BODY_IDS.filter(function(id){return stampsTotal(id)>0;}).map(function(id){
+    var cards=STAMPS.filter(function(st){return st.body===id;}).map(function(st){
+      var on=P.stamps[st.id];
+      return '<div class="stamp'+(on?' on':'')+'"><div class="ic">'+(on?st.ic:'❔')+'</div><b>'+esc(st.nm)+'</b><p>'+esc(on?'Earned!':st.hint)+'</p></div>';
+    }).join('');
+    return '<h2 style="margin-top:14px">'+BODIES[id].nm+' body · '+stampsEarned(id)+'/'+stampsTotal(id)+'</h2><div class="stamps">'+cards+'</div>';
+  }).join('');
+  el.innerHTML='<div class="wrap"><h2>🏅 Stamp Book · '+stampsEarned()+'/'+stampsTotal()+'</h2><p class="sub">Stamps stay forever. More bodies will bring more pages.</p>'+groups+'<div class="row"><button class="btn ghost" id="back">◀ Back</button></div></div>';
+  el.querySelector('#back').onclick=leaveSideScreen;
+  show('stamps');
+}
+/* Stamp Book and Bodies can be opened from the title or mid-trip. Go back to the right place. */
+function leaveSideScreen(){if(!tripRunning())title();else if(!finishGameCard())hub();}
+
+/* ---------- BODY SELECT ---------- */
+var BODY_HEIGHT={kid:56,teen:80,adult:92,elder:86}; /* silhouette height in SVG units */
+function bodySvg(id,locked){
+  var h=BODY_HEIGHT[id],c=locked?'#5a1420':BODIES[id].color,top=98-h,r=h*.15;
+  var torsoY=top+2*r+2,torsoH=h*.4,legY=torsoY+torsoH-2,legH=98-legY,w=h*.3;
+  return '<svg viewBox="0 0 100 104" width="96" height="100" aria-hidden="true"><ellipse cx="50" cy="99" rx="24" ry="4" fill="#000000" opacity=".3"/>'+
+    '<rect x="'+(50-w/2-7)+'" y="'+(torsoY+2)+'" width="6" height="'+(torsoH*.9)+'" rx="3" fill="'+c+'"/><rect x="'+(50+w/2+1)+'" y="'+(torsoY+2)+'" width="6" height="'+(torsoH*.9)+'" rx="3" fill="'+c+'"/>'+
+    '<rect x="'+(50-w/2+1)+'" y="'+legY+'" width="'+(w/2-2)+'" height="'+legH+'" rx="4" fill="'+c+'"/><rect x="'+(51)+'" y="'+legY+'" width="'+(w/2-2)+'" height="'+legH+'" rx="4" fill="'+c+'"/>'+
+    '<rect x="'+(50-w/2)+'" y="'+torsoY+'" width="'+w+'" height="'+torsoH+'" rx="'+(w*.3)+'" fill="'+c+'"/>'+
+    '<circle cx="50" cy="'+(top+r)+'" r="'+r+'" fill="'+c+'"/>'+
+    (locked?'':'<circle class="beat" cx="'+(50-w*.14)+'" cy="'+(torsoY+torsoH*.3)+'" r="'+(w*.16)+'" fill="#ff5a5a"/>')+'</svg>';
+}
+function bodyCardHtml(id){
+  var b=BODIES[id],open=b.ready&&isBodyUnlocked(id),s=P.bodies[id];
+  var state;
+  if(!b.ready)state='<p class="sub">🔧 Still being built. This body opens in a later update.</p>';
+  else if(!open)state='<p class="sub">🔒 Beat '+BOSSES_TO_UNLOCK_NEXT+' bosses in the '+BODIES[BODY_IDS[BODY_IDS.indexOf(id)-1]].nm+' body to open this one.</p>';
+  else{
+    var total=Object.keys(b.BOSSES).length,done=s?Object.keys(b.BOSSES).filter(function(k){return s.bosses[k];}).length:0;
+    state='<p class="sub">Bosses '+done+'/'+total+' · Stamps '+stampsEarned(id)+'/'+stampsTotal(id)+' · Trips '+(s?s.runs:0)+'</p>'+
+      '<div class="row"><button class="btn'+(id===P.body?' teal':'')+'" data-body="'+id+'">'+(id===P.body?'▶ Keep playing':'▶ Play this body')+'</button></div>';
+  }
+  return '<div class="bodycard'+(open?'':' locked')+(id===P.body?' here':'')+'">'+bodySvg(id,!open)+'<div><b>'+b.nm+' · age '+b.age+'</b><p>'+esc(b.blurb)+'</p>'+state+'</div></div>';
+}
+function screenBodySelect(){
+  var el=document.getElementById('s-bodies');
+  el.innerHTML='<div class="wrap"><h2>👤 Pick a body</h2><p class="sub">Same crew, same Bubble Pod, a different age. Every body keeps its own bosses, Journal and trips.</p><div class="bodies">'+BODY_IDS.map(bodyCardHtml).join('')+'</div><div class="row"><button class="btn ghost" id="back">◀ Back</button></div></div>';
+  Array.prototype.forEach.call(el.querySelectorAll('[data-body]'),function(btn){btn.onclick=function(){chooseBody(btn.getAttribute('data-body'));};});
+  el.querySelector('#back').onclick=leaveSideScreen;
+  show('bodies');
+}
+function chooseBody(id){setBody(id);save();title();}
+
+/* ---------- MENU (a way out from every screen) ---------- */
+/* Built in the page, not with confirm(): a home-screen app can swallow confirm() and leave no exit. */
+var menuEl=document.getElementById('menu');
+function tripRunning(){return !!R&&!R.ended;}
+function inMiniGame(){return cur==='game'&&!!G&&!G.over;}
+function pauseGame(on){if(G)G.paused=on;}
+function closeMenu(){menuEl.classList.remove('on');menuEl.innerHTML='';pauseGame(false);}
+function menuItemsHtml(){
+  var h='';
+  if(inMiniGame())h+='<button class="btn" data-act="quit">◀ Quit this game, back to the map</button>';
+  else if(tripRunning()&&cur!=='hub')h+='<button class="btn" data-act="map">◀ Back to the map</button>';
+  if(tripRunning())h+='<button class="btn ghost" data-act="asknew">🔁 New trip</button><button class="btn ghost" data-act="askbody">👤 Change body</button>';
+  else h+='<button class="btn ghost" data-act="bodies">👤 Bodies</button>';
+  if(tripRunning())h+='<button class="btn ghost" data-act="quests">📜 Quests</button>';
+  h+='<button class="btn ghost" data-act="stamps">🏅 Stamp Book</button>';
+  h+='<a class="btn ghost" href="index.html" style="text-decoration:none">📚 Back to the Shelf</a>';
+  h+='<button class="btn ghost" data-act="close">✖ Close menu</button>';
+  return h;
+}
+function drawMenu(inner){
+  menuEl.innerHTML='<div class="card">'+inner+'</div>';
+  Array.prototype.forEach.call(menuEl.querySelectorAll('[data-act]'),function(b){b.onclick=function(){menuAction(b.getAttribute('data-act'));};});
+}
+function openMenu(){pauseGame(true);drawMenu('<h2>☰ Menu</h2><p class="sub">'+BODY.nm+' body · '+VERSION+'</p><div class="menulist">'+menuItemsHtml()+'</div>');menuEl.classList.add('on');}
+function askMenu(question,yesAct){drawMenu('<h2>'+question+'</h2><p class="sub">Journal cards, stamps and your best scores are saved. This trip\'s map and stars reset.</p><div class="menulist"><button class="btn red" data-act="'+yesAct+'">Yes</button><button class="btn ghost" data-act="close">No, keep playing</button></div>');}
+function stopMiniGame(){if(!G)return;G.over=true;if(G.raf)cancelAnimationFrame(G.raf);}
+/* A finished game shows a card with one button. If the player leaves some other way
+   (Menu, Journal, Stamp Book), still do what that button would have done. */
+function finishGameCard(){
+  if(!G||!G.onDone)return false;
+  var done=G.onDone;G.onDone=null;done();
+  return true;
+}
+/* Leaving a trip early: keep what was earned. A trip whose boss is already beaten still counts. */
+function bankTrip(){
+  if(!tripRunning())return;
+  var bossWon=!!(G&&G.onDone&&G.endsTrip);
+  if(G)G.onDone=null;
+  if(bossWon)closeTrip();
+  else{S.bestStars=Math.max(S.bestStars,R.stars);save();}
+}
+function menuAction(act){
+  if(act==='asknew'){askMenu('Start a new trip?','new');return;}
+  if(act==='askbody'){askMenu('Leave this trip and change body?','bodies');return;}
+  closeMenu();
+  if(act==='quit'){stopMiniGame();hub('You left the game early. No stars this time.');}
+  else if(act==='map'){stopMiniGame();if(!finishGameCard())hub();}
+  else if(act==='new'){stopMiniGame();bankTrip();title();}
+  else if(act==='bodies'){stopMiniGame();bankTrip();R=null;screenBodySelect();}
+  else if(act==='stamps'){if(inMiniGame()){toast('Finish or quit the game first');return;}screenStampBook();}
+  else if(act==='quests'){if(inMiniGame()){toast('Finish or quit the game first');return;}screenQuestLog();}
+}
+document.getElementById('btnMenu').onclick=function(){if(menuEl.classList.contains('on'))closeMenu();else openMenu();};
+
+/* ---------- VERSION BADGE: tap to check for a newer build ---------- */
+function readBuild(html){var m=html.match(/<meta name="build" content="([^"]+)"/);return m?m[1]:null;}
+function loadNewBuild(build){
+  save();toast('New build found: '+build+'. Loading it.');
+  setTimeout(function(){location.replace(location.pathname+'?v='+encodeURIComponent(build));},900);
+}
+function checkForUpdate(){
+  toast(VERSION+' · checking for a newer build');
+  /* "vc" tells the shelf service worker to send this one straight to the network */
+  fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('bad response');return r.text();})
+    .then(function(html){
+      var build=readBuild(html);
+      if(!build)throw new Error('no build tag');
+      if(build===VERSION)toast('You have the newest version: '+VERSION);
+      else loadNewBuild(build);
+    })
+    .catch(function(){toast('Could not check for updates. No connection?');});
+}
+document.getElementById('badge').onclick=checkForUpdate;
+
 /* ---------- MAP HELPERS ---------- */
-function reachable(k){return P.unlocked.indexOf(k)>=0&&k!==R.at&&LINKS.some(function(l){return (l[0]===R.at&&l[1]===k)||(l[1]===R.at&&l[0]===k);});}
+function reachable(k){return S.unlocked.indexOf(k)>=0&&k!==R.at&&LINKS.some(function(l){return (l[0]===R.at&&l[1]===k)||(l[1]===R.at&&l[0]===k);});}
 function bossBonus(){return night()?2:0;}
 function bossHere(){
-  var k=Object.keys(BOSSES).filter(function(b){var B=BOSSES[b];if(B.at!==R.at)return false;if(R.boss)return false;
+  var k=Object.keys(BOSSES).filter(function(b){var B=BOSSES[b];if(B.at!==R.at)return false;if(R.boss||R.miniDone[b])return false;
     var ready=B.needs.every(function(m){return R.done[m];});if(!ready)return false;
-    var allBeaten=Object.keys(BOSSES).every(function(x){return P.bosses[x];});
-    return !P.bosses[b]||allBeaten;});
+    var allBeaten=Object.keys(BOSSES).every(function(x){return S.bosses[x];});
+    return !S.bosses[b]||allBeaten;});
   return k[0]||null;
 }
 
@@ -565,14 +1433,15 @@ function heartPump(){
   return ' The Heart pumps: +1 oxygen, +1 water.';
 }
 function hub(msg){
+  awardStamps();
   var el=document.getElementById('s-hub');var isN=applyNight();
   var here=ORGANS[R.at];
   if(R.pumpDue){R.pumpDue=false;var pm=heartPump();if(pm)msg=(msg||here.desc)+pm;}
   var svg='<svg id="map" viewBox="0 0 1000 590">';
-  LINKS.forEach(function(l){var a=ORGANS[l[0]],b=ORGANS[l[1]];var open=P.unlocked.indexOf(l[0])>=0&&P.unlocked.indexOf(l[1])>=0;var adj=(l[0]===R.at||l[1]===R.at)&&open;
-    svg+='<path d="M'+a.x+' '+a.y+' Q '+((a.x+b.x)/2+(a.y-b.y)*.25)+' '+((a.y+b.y)/2+(b.x-a.x)*.25)+' '+b.x+' '+b.y+'" fill="none" stroke="'+(adj?'#ffcc4d':open?'#b13a4b':'#5a1420')+'" stroke-width="'+(adj?11:7)+'" stroke-linecap="round" stroke-dasharray="'+(adj?'0':'14 10')+'" opacity="'+(adj?'1':open?'.75':'.4')+'"/>';});
+  LINKS.forEach(function(l){var a=ORGANS[l[0]],b=ORGANS[l[1]];var open=S.unlocked.indexOf(l[0])>=0&&S.unlocked.indexOf(l[1])>=0;var adj=(l[0]===R.at||l[1]===R.at)&&open;
+    svg+='<path d="M'+a.x+' '+a.y+' Q '+((a.x+b.x)/2+(a.y-b.y)*.25)+' '+((a.y+b.y)/2+(b.x-a.x)*.25)+' '+b.x+' '+b.y+'" fill="none" stroke="'+(adj?'#ffcc4d':open?'#b13a4b':'#5a1420')+'" stroke-width="'+(adj?11:7)+'" stroke-linecap="round" stroke-dasharray="'+(adj?'0':'14 10')+'" opacity="'+(adj?'1':open?'.75':'.4')+'"/>';svg+=clogSvg(l,a,b);});
   var reachList=[];
-  Object.keys(ORGANS).forEach(function(k){var o=ORGANS[k];var locked=P.unlocked.indexOf(k)<0;var reach=reachable(k);if(reach)reachList.push(k);
+  Object.keys(ORGANS).forEach(function(k){var o=ORGANS[k];var locked=S.unlocked.indexOf(k)<0;var reach=reachable(k);if(reach)reachList.push(k);
     svg+='<g class="node'+(locked?' locked':'')+(k===R.at?' here':'')+(reach?' reach':'')+'" data-k="'+k+'" data-reach="'+(reach?1:0)+'"><circle class="ring" cx="'+o.x+'" cy="'+o.y+'" r="46" fill="none" stroke="'+(reach?'#ffcc4d':'#b13a4b')+'" stroke-width="3"/><circle class="base" cx="'+o.x+'" cy="'+o.y+'" r="38" fill="'+(R.visited[k]?'#8e2736':'#5a1420')+'" stroke="#2a080e" stroke-width="3"/><text class="ic" x="'+o.x+'" y="'+(o.y+9)+'">'+(locked?'🔒':o.ic)+'</text><text x="'+o.x+'" y="'+(o.y+64)+'">'+o.nm+'</text>'+
       (reach?'<g class="gobadge"><rect x="'+(o.x-26)+'" y="'+(o.y-78)+'" width="52" height="24" rx="12" fill="#ffcc4d"/><text x="'+o.x+'" y="'+(o.y-61)+'" style="fill:#2a080e;font-size:14px">GO ▶</text></g>':'')+
       (k===R.at?'<text x="'+o.x+'" y="'+(o.y-58)+'" style="fill:#4fe3d2;font-size:13px">YOU ARE HERE</text>':'')+'</g>';});
@@ -587,16 +1456,16 @@ function hub(msg){
   actions+='<div class="row"><button class="btn ghost" id="snack" '+(snackable&&R.glu>=2?'':'disabled')+'>🍪 Snack: heal 1 cell (2 glucose)</button></div>';
   var bk=bossHere();
   if(bk)actions+='<div class="row"><button class="btn red" id="boss">'+GERMS[bk].ic+' '+BOSSES[bk].intro+' Fight!</button></div>';
-  var canGo=R.o2>=1&&R.h2o>=1;
-  var goBtns=reachList.length?'<div class="card"><b style="font-size:17px">Where next?</b><p class="sub" style="margin:2px 0 4px">'+(canGo?'1 oxygen + 1 water per trip':'Out of '+(R.o2<1?'oxygen':'water')+'. '+(R.at==='heart'?'Pump at the Heart or shop first.':'The crew will drift home to the Heart.'))+'</p><div class="row">'+reachList.map(function(k){return '<button class="btn go" data-go="'+k+'" '+(canGo?'':'disabled')+'>'+ORGANS[k].ic+' Go to '+ORGANS[k].nm+'</button>';}).join('')+'</div></div>':'';
+  var canGo=canAffordAnyExit();
+  var goBtns=reachList.length?'<div class="card"><b style="font-size:17px">Where next?</b><p class="sub" style="margin:2px 0 4px">'+(canGo?'1 oxygen + 1 water per trip':(R.h2o<1?'Out of water. ':'Not enough oxygen. ')+(R.at==='heart'?'Pump at the Heart or shop first.':'The crew will drift home to the Heart.'))+'</p><div class="row">'+reachList.map(function(k){return '<button class="btn go" data-go="'+k+'" '+(canGo&&R.o2>=travelCost(k)?'':'disabled')+'>'+ORGANS[k].ic+' Go to '+ORGANS[k].nm+(travelCost(k)>1?' · '+travelCost(k)+' oxygen, clogged':'')+'</button>';}).join('')+'</div></div>':'';
   if(!canGo&&R.at!=='heart')goBtns+='<div class="row"><button class="btn red" id="drift">💓 Drift home to the Heart</button></div>';
   var tired=Object.keys(R.crew).filter(function(k){return R.crew[k]===0;}).map(function(k){return CREW[k].nm;});
   var tiredNote=tired.length?'<p class="sub" style="margin-top:4px;color:#ffcc4d">'+tired.join(' and ')+(tired.length>1?' are':' is')+' out of energy: a shorter timer in their game until they get a snack or rest.</p>':'';
-  var menu='<div class="row"><button class="btn ghost" id="newtrip" style="font-size:16px;min-height:48px">🔁 New trip</button></div>';
+  var menu='<div class="row"><button class="btn ghost" id="hubQuests" style="font-size:16px;min-height:48px">📜 Quests '+questsDoneCount(BODY.id)+'/'+bodyQuests(BODY.id).length+'</button><button class="btn ghost" id="hubMenu" style="font-size:16px;min-height:48px">☰ Menu</button></div>';
   var daily=R.at==='heart'?dailyCard():'';
   el.innerHTML='<div class="wrap split"><div class="mapwrap">'+svg+(R.coach&&reachList.length?'<div class="coach">👆 Tap a glowing organ to travel</div>':'')+
-    '<div class="legend"><span><i style="background:#ffcc4d"></i>can go now</span><span><i style="background:#b13a4b;opacity:.75"></i>too far for now</span><span>🔒 beat a boss to open</span></div></div>'+
-    '<div><div class="card"><h2>'+here.ic+' '+here.nm+'</h2>'+(isN?'<div class="nightpill">🌙 NIGHT SHIFT: spooky germs, night cards, bosses +2</div>':'')+'<p>'+esc(msg||here.desc)+'</p>'+actions+'</div>'+daily+goBtns+'<div class="card">'+crewHtml()+tiredNote+'<p class="sub" style="margin-top:8px">Sugar meter: '+'🍭'.repeat(R.sugar)+(R.sugar?'':'none')+' · Snacks feed the monsters.</p></div>'+menu+'</div></div>';
+    '<div class="legend"><span><i style="background:#ffcc4d"></i>can go now</span><span><i style="background:#b13a4b;opacity:.75"></i>too far for now</span><span>🔒 beat a boss to open</span>'+(BODY.clogs?'<span><i style="background:#ffe08a"></i>plaque: costs extra oxygen</span>':'')+'</div></div>'+
+    '<div><div class="card"><h2>'+here.ic+' '+here.nm+'</h2>'+(isN?'<div class="nightpill">🌙 NIGHT SHIFT: spooky germs, night cards, bosses +2</div>':'')+'<p>'+esc(msg||here.desc)+'</p>'+questHintHtml()+actions+'</div>'+questNewsHtml()+daily+goBtns+'<div class="card">'+crewHtml()+tiredNote+stressHtml()+'<p class="sub" style="margin-top:8px">Sugar meter: '+'🍭'.repeat(R.sugar)+(R.sugar?'':'none')+' · Snacks feed the monsters.</p></div>'+menu+'</div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('.node'),function(n){n.onclick=function(){var k=n.getAttribute('data-k');
     if(n.getAttribute('data-reach')==='1')travel(k);
     else if(n.classList.contains('locked')){var by=UNLOCK_BY[k];toast('Locked. Beat the '+(by?GERMS[by].nm:'boss')+' to open the '+ORGANS[k].nm+'.');}
@@ -605,13 +1474,14 @@ function hub(msg){
   Array.prototype.forEach.call(el.querySelectorAll('[data-go]'),function(b){b.onclick=function(){travel(b.getAttribute('data-go'));};});
   var b;
   if(b=el.querySelector('#shop'))b.onclick=shop;
-  if(b=el.querySelector('#rest'))b.onclick=function(){if(R.glu<2){toast('Need 2 glucose');SFX.bad();return;}R.glu-=2;R.sugar+=1;Object.keys(R.crew).forEach(function(k){R.crew[k]=Math.min(3,R.crew[k]+1);});SFX.good();hud();hub('Everyone rests at the Heart and gets 1 energy back.');};
+  if(b=el.querySelector('#rest'))b.onclick=function(){if(R.glu<2){toast('Need 2 glucose');SFX.bad();return;}R.glu-=2;R.sugar+=1;R.snacks+=1;Object.keys(R.crew).forEach(function(k){R.crew[k]=Math.min(3,R.crew[k]+1);});SFX.good();hud();hub('Everyone rests at the Heart and gets 1 energy back.');};
   if(b=el.querySelector('#organ'))b.onclick=organ;
   if(b=el.querySelector('#snack'))b.onclick=snack;
   if(b=el.querySelector('#boss'))b.onclick=function(){startGame('boss',bk);};
   if(b=el.querySelector('#dailyGo'))b.onclick=startDaily;
   if(b=el.querySelector('#drift'))b.onclick=function(){R.at='heart';R.pumpDue=true;hub('The crew drifts back to the Heart on empty.');};
-  if(b=el.querySelector('#newtrip'))b.onclick=function(){if(confirm('Start a new trip? This trip\'s stars stay in the Journal, but the map resets.')){title();}};
+  if(b=el.querySelector('#hubMenu'))b.onclick=openMenu;
+  if(b=el.querySelector('#hubQuests'))b.onclick=screenQuestLog;
   hud();show('hub');
   punch(el.querySelector('.node.here'));
 }
@@ -619,28 +1489,33 @@ function snack(){
   var k=crewList().sort(function(a,b){return R.crew[a]-R.crew[b];})[0];
   if(R.crew[k]>=3){toast('Everyone is full of energy');return;}
   if(R.glu<2){toast('Need 2 glucose');SFX.bad();return;}
-  R.glu-=2;R.crew[k]+=1;R.sugar+=1;SFX.good();hud();
+  R.glu-=2;R.crew[k]+=1;R.sugar+=1;R.snacks+=1;SFX.good();hud();
   hub(CREW[k].nm+' eats a snack and feels better. The monsters grow a little stronger.');
 }
 function travel(k){
+  var cost=travelCost(k),from=R.at;
+  if(R.o2>=1&&R.h2o>=1&&R.o2<cost){if(canAffordAnyExit()){toast('That vessel is clogged. It takes '+cost+' oxygen to squeeze through. Try another path.');SFX.bad();return;}
+    SFX.bad();R.pumpDue=true;
+    if(R.at==='heart'){hub('Every vessel out of the Heart is too clogged for the oxygen on board. The Heart pumps a little more.');return;}
+    R.at='heart';hub('Not enough oxygen to squeeze through the plaque. The crew drifts back to the Heart.');return;}
   if(R.o2<1||R.h2o<1){toast('Out of oxygen or water.');SFX.bad();if(R.at!=='heart'){R.at='heart';R.pumpDue=true;hub('The crew drifts back to the Heart on empty.');}else{R.pumpDue=true;hub();}return;}
-  R.o2-=1;R.h2o-=1;R.steps+=1;R.coach=false;SFX.whoosh();
+  R.o2-=cost;R.h2o-=1;R.steps+=1;R.coach=false;SFX.whoosh();burnGrowthFuel();
   if(!R.vessels)R.vessels=[];if(R.vessels.indexOf(k)<0){R.vessels.push(k);unlockJ('vessel',k);}
-  R.at=k;R.visited[k]=true;unlockJ('organ',k);if(k==='heart')R.pumpDue=true;hud();
+  R.at=k;R.visited[k]=true;unlockJ('organ',k);if(k==='heart')R.pumpDue=true;noteClog(from,k);questEvent('visit',k);hud();
   if(R.steps===1){hub('You made it! Tap "Enter the '+ORGANS[k].nm+'" to see what is inside.');return;}
   if(R.steps%2===1||Math.random()<.5)event();else hub();
 }
 
 /* ---------- EVENT CARDS ---------- */
 function event(){
-  if(R.done.pizza&&R.done.race&&!R.done.knee){startGame('knee');return;}
-  var isN=night();var pool=EVENTS.filter(function(e){return R.eventsSeen.indexOf(e.id)<0&&!(e.mission&&R.done[e.mission])&&(!e.night||isN);});
+  if(MISSIONS.knee&&R.done.pizza&&R.done.race&&!R.done.knee){startGame('knee');return;}
+  var isN=night();var pool=EVENTS.filter(function(e){return R.eventsSeen.indexOf(e.id)<0&&!(e.mission&&R.done[e.mission])&&(!e.night||isN)&&!e.stressOnly;});
   if(isN&&pool.some(function(e){return e.night;})&&Math.random()<.5)pool=pool.filter(function(e){return e.night;});
-  if(!pool.length){pool=EVENTS.filter(function(e){return !e.mission&&(!e.night||isN);});R.eventsSeen=[];}
-  var e=pool[Math.floor(Math.random()*pool.length)];R.eventsSeen.push(e.id);
+  if(!pool.length){pool=EVENTS.filter(function(e){return !e.mission&&(!e.night||isN)&&!e.stressOnly;});R.eventsSeen=[];}
+  var e=stressHeadache()||pool[Math.floor(Math.random()*pool.length)];R.eventsSeen.push(e.id);
   if(e.mission){startGame(e.mission);return;}
   var el=document.getElementById('s-event');
-  el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">'+e.ic+'</div><h2>'+esc(e.t)+'</h2><p>'+esc(e.txt)+'</p>'+e.c.map(function(c,i){return '<button class="btn ghost choice" data-i="'+i+'">'+esc(c.l)+'</button>';}).join('')+'</div></div>';
+  el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">'+e.ic+'</div><h2>'+esc(e.t)+'</h2><p>'+esc(sayWho(e.txt))+'</p>'+e.c.map(function(c,i){return '<button class="btn ghost choice" data-i="'+i+'">'+esc(c.l)+'</button>';}).join('')+'</div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('.choice'),function(b){b.onclick=function(){
     var c=e.c[+b.getAttribute('data-i')];
     if(c.game){startGame(c.game[0],c.game[1]);return;}
@@ -650,9 +1525,10 @@ function event(){
     if(fx.crew){R.crew[fx.crew[0]]=Math.max(0,R.crew[fx.crew[0]]+fx.crew[1]);SFX.hit();shake();}
     if(fx.rest)Object.keys(R.crew).forEach(function(k){R.crew[k]=Math.min(3,R.crew[k]+1);});
     if(fx.germ)unlockJ('germ',fx.germ);if(fx.mystery)unlockJ('mystery',fx.mystery);
+    if(fx.stress)addStress(fx.stress);if(fx.clog)scrubClogs(fx.clog);
     hud();
     var fact=fx.germ?GERMS[fx.germ].fact:'';
-    el.innerHTML='<div class="wrap"><div class="card"><h2>'+esc(e.t)+'</h2><p>'+esc(c.r)+'</p>'+(fact?'<div class="fact">💡 '+esc(fact)+'</div>':'')+'<div class="row"><button class="btn" id="go">Onward ▶</button></div></div></div>';
+    el.innerHTML='<div class="wrap"><div class="card"><h2>'+esc(e.t)+'</h2><p>'+esc(sayWho(c.r))+'</p>'+(fact?'<div class="fact">💡 '+esc(fact)+'</div>':'')+'<div class="row"><button class="btn" id="go">Onward ▶</button></div></div></div>';
     el.querySelector('#go').onclick=function(){checkTired();};
   };});
   show('event');
@@ -665,26 +1541,36 @@ function checkTired(){
 
 /* ---------- ORGAN SCREENS ---------- */
 function bestKey(kind,arg){return kind+(kind==='swat'?':'+arg:'');}
-function missionRow(m,btnId){var M=MISSIONS[m];if(M.crew&&!P.crew2[M.crew])return '';var d=R.done[m];var best=P.best[m];return '<div class="mission'+(d?' done':'')+'"><div class="ic">'+M.ic+'</div><div><b>'+M.nm+'</b><span class="sub">'+M.sub+(best?' · Best '+best:'')+'</span></div>'+(d?'<button class="btn ghost" data-m="'+m+'" style="margin-left:auto;min-height:48px;padding:6px 14px;font-size:17px">↻ Again</button>':'<button class="btn" data-m="'+m+'">Start</button>')+'</div>';}
+function missionRow(m,btnId){var M=MISSIONS[m];if(!M)return '';if(M.crew&&!P.crew2[M.crew])return '';var d=R.done[m];var best=S.best[m];return '<div class="mission'+(d?' done':'')+'"><div class="ic">'+M.ic+'</div><div><b>'+M.nm+'</b><span class="sub">'+M.sub+(best?' · Best '+best:'')+'</span></div>'+(d?'<button class="btn ghost" data-m="'+m+'" style="margin-left:auto;min-height:48px;padding:6px 14px;font-size:17px">↻ Again</button>':'<button class="btn" data-m="'+m+'">Start</button>')+'</div>';}
+/* Missions that open their own screen instead of a canvas game, and missions that run once per trip. */
+var MISSION_RUNNERS={pizza:pizzaNight,apple:appleSnack,bedtime:bedtime,breakfast:bigBreakfast,label:labelReader};
+var ONCE_PER_TRIP={pizza:true,apple:true,bedtime:true,breakfast:true,label:true};
+function organToolHtml(k){
+  if(k==='lab')return '<div class="row"><button class="btn teal" id="convert" '+(R.h2o<4?'disabled':'')+'>💧💧💧 → 🍪 Convert'+(R.h2o<4?' (keep 1 water for the trip)':'')+'</button></div>';
+  if(k==='lungs')return '<div class="row"><button class="btn teal" id="breathe">Breathe in (+4 oxygen)</button></div>';
+  if(k==='skin')return '<div class="row"><button class="btn teal" id="sun" '+(R.sunned?'disabled':'')+'>☀️ Sunbathe: heal 1 heart for everyone (once per trip)</button></div>';
+  if(k==='kidneys')return '<div class="row"><button class="btn teal" id="filter">Filter (+4 water)</button></div>';
+  return '';
+}
+function bossBoardHtml(){
+  return '<p class="sub" style="margin-top:10px"><b>Boss board</b></p>'+Object.keys(BOSSES).map(function(b){var B=BOSSES[b];var beaten=S.bosses[b];
+    return '<div class="mission'+(beaten?' done':'')+'"><div class="ic">'+GERMS[b].ic+'</div><div><b>'+GERMS[b].nm+(B.mini?' (mini boss)':'')+(beaten?' ✔':'')+(S.best['boss:'+b]?' · Best '+S.best['boss:'+b]+'s':'')+'</b><span class="sub">At the '+ORGANS[B.at].nm+' after: '+B.needs.map(function(m){return MISSIONS[m].nm+(R.done[m]?' ✔':'');}).join(', ')+'</span></div></div>';}).join('');
+}
+function organRoomHtml(k){
+  var room=ROOMS[k];
+  if(!room)return '<p>Nothing to do here yet.</p>';
+  var showNote=room.note&&!(room.noteUntil&&R.done[room.noteUntil]);
+  return '<p>'+room.txt+'</p>'+(room.missions||[]).map(function(m){return missionRow(m);}).join('')+organToolHtml(k)+(showNote?'<p class="sub">'+room.note+'</p>':'')+(k==='brain'?bossBoardHtml():'');
+}
+function startMission(m){
+  if(R.done[m]&&ONCE_PER_TRIP[m]){toast('Already done this trip');return;}
+  if(m==='bedtime'&&BODY.sleepBoss&&!S.bosses[BODY.sleepBoss]){toast('Wide awake. Beat the '+GERMS[BODY.sleepBoss].nm+' here at the Brain first.');SFX.bad();return;}
+  if(MISSION_RUNNERS[m])MISSION_RUNNERS[m]();else startGame(m);
+}
 function organ(){
-  var k=R.at,o=ORGANS[k];var el=document.getElementById('s-organ');var body='';
-  if(k==='stomach'){body='<p>The stomach is churning. Food becomes fuel here.</p>'+missionRow('pizza')+missionRow('apple')+missionRow('chop');}
-  else if(k==='bones'){body='<p>Inside the bone is the marrow factory, humming away.</p>'+missionRow('race');}
-  else if(k==='lab'){body='<p>🧬 The Cell Lab builds new cells. Spend 3 water to make 1 glucose from stored energy.</p>'+missionRow('wanted')+'<div class="row"><button class="btn teal" id="convert" '+(R.h2o<4?'disabled':'')+'>💧💧💧 → 🍪 Convert'+(R.h2o<4?' (keep 1 water for the trip)':'')+'</button></div>'+(R.done.knee?'':'<p class="sub">Patchlet is restless. A scraped knee could happen any time out on the trail.</p>');}
-  else if(k==='lungs'){body='<p>💨 Fresh air! The lungs fill the pod with oxygen.</p><div class="row"><button class="btn teal" id="breathe">Breathe in (+4 oxygen)</button></div>';}
-  else if(k==='brain'){body='<p>🧠 Mission Control. The Brain has jobs for the crew. Finish them to call out the next boss.</p>'+['sneeze','swim','teeth','bedtime','relay'].map(function(m){return missionRow(m);}).join('')+
-    '<p class="sub" style="margin-top:10px"><b>Boss board</b></p>'+Object.keys(BOSSES).map(function(b){var B=BOSSES[b];var beaten=P.bosses[b];return '<div class="mission'+(beaten?' done':'')+'"><div class="ic">'+GERMS[b].ic+'</div><div><b>'+GERMS[b].nm+(beaten?' ✔':'')+(P.best['boss:'+b]?' · Best '+P.best['boss:'+b]+'s':'')+'</b><span class="sub">At the '+ORGANS[B.at].nm+' after: '+B.needs.map(function(m){return MISSIONS[m].nm+(R.done[m]?' ✔':'');}).join(', ')+'</span></div></div>';}).join('');}
-  else if(k==='skin'){body='<p>✋ Sunshine on the skin makes vitamin D, which helps the whole crew.</p><div class="row"><button class="btn teal" id="sun" '+(R.sunned?'disabled':'')+'>☀️ Sunbathe: heal 1 heart for everyone (once per trip)</button></div>';}
-  else if(k==='kidneys'){body='<p>💧 The kidneys clean the blood and keep the water right.</p><div class="row"><button class="btn teal" id="filter">Filter (+4 water)</button></div>';}
-  else if(k==='muscles'){body='<p>💪 Muscles burn fuel and make heat. A good stretch keeps them from knotting up.</p>'+missionRow('flex');}
-  else if(k==='teeth'){body='<p>🦷 The front door. Food comes through here, and so do germs that like sugar.</p><p class="sub">Brush Teeth is a Brain mission. The Cavity Crew boss shows up here once the teeth are clean and an Apple Snack is done.</p>';}
-  else if(k==='eyes'){body='<p>👁️ Look out through the kid\'s eyes. Pollen is floating in and hiding among the cells.</p>'+missionRow('eyespy');}
-  else if(k==='ears'){body='<p>👂 Deep in the ear, liquid loops tell the body which way is up.</p>'+missionRow('balance');}
-  else {body='<p>Nothing to do here yet.</p>';}
-  el.innerHTML='<div class="wrap"><div class="card"><h2>'+o.ic+' '+o.nm+'</h2>'+body+'<div class="fact">💡 '+esc(o.fact)+'</div><div class="row"><button class="btn ghost" id="back">◀ Back to map</button></div></div></div>';
-  Array.prototype.forEach.call(el.querySelectorAll('[data-m]'),function(b){b.onclick=function(){var m=b.getAttribute('data-m');
-    if(R.done[m]&&(m==='pizza'||m==='apple'||m==='bedtime')){toast('Already done this trip');return;}
-    if(m==='pizza')pizzaNight();else if(m==='apple')appleSnack();else if(m==='bedtime')bedtime();else startGame(m);};});
+  var k=R.at,o=ORGANS[k];var el=document.getElementById('s-organ');
+  el.innerHTML='<div class="wrap"><div class="card"><h2>'+o.ic+' '+o.nm+'</h2>'+organRoomHtml(k)+'<div class="fact">💡 '+esc(o.fact)+'</div><div class="row"><button class="btn ghost" id="back">◀ Back to map</button></div></div></div>';
+  Array.prototype.forEach.call(el.querySelectorAll('[data-m]'),function(b){b.onclick=function(){startMission(b.getAttribute('data-m'));};});
   var b;
   if(b=el.querySelector('#convert'))b.onclick=function(){if(R.h2o<3){toast('Need 3 water');SFX.bad();return;}R.h2o-=3;R.glu=clamp(R.glu+1);SFX.good();hud();organ();};
   if(b=el.querySelector('#breathe'))b.onclick=function(){R.o2=clamp(R.o2+4);SFX.good();hud();organ();};
@@ -693,18 +1579,24 @@ function organ(){
   el.querySelector('#back').onclick=function(){hub();};
   show('organ');
 }
+function bigBreakfast(){
+  askMath('Big Breakfast: count the fuel',function(){markMissionDone('breakfast');R.glu=clamp(R.glu+4);R.coin+=3;unlockJ('mystery','spurt');hud();
+    var el=document.getElementById('s-shop');
+    el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">🍳</div><h2>Big Breakfast</h2><p>Eggs, toast, fruit and milk. +4 glucose and ⭐3. Real food comes in steady, so the Sugar meter does not go up.</p><div class="fact">💡 Milk, yogurt and cheese carry calcium, the mineral that makes new bone hard. A growing teen needs more of it than a little kid or a grown-up.</div><div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
+    el.querySelector('#go').onclick=function(){hub();};},null,'Back to map');
+}
 function bedtime(){
-  R.done.bedtime=true;Object.keys(R.crew).forEach(function(k){R.crew[k]=3;});R.coin+=2+(night()?1:0);if(night())unlockJ('mystery','dreameyes');SFX.win();flash();unlockJ('mystery','tall');hud();
+  markMissionDone('bedtime');Object.keys(R.crew).forEach(function(k){R.crew[k]=3;});R.coin+=2+(night()?1:0);if(night()){unlockJ('mystery','dreameyes');unlockJ('mystery','growsleep');}SFX.win();flash();unlockJ('mystery','tall');hud();
   var el=document.getElementById('s-organ');
-  el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">😴</div><h2>Bedtime</h2><p>The kid is asleep. The whole body goes into repair mode. Every crew cell is back to full energy and the Brain pays ⭐2 for a good night.'+(night()?' Night Shift bonus: ⭐1 more.':'')+'</p><div class="fact">💡 While you sleep, your brain washes itself with fluid and files away what you learned today. That is why sleep helps you remember.</div><div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
+  el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">😴</div><h2>Bedtime</h2><p>'+sayWho('The kid')+' is asleep. The whole body goes into repair mode. Every crew cell is back to full energy and the Brain pays ⭐2 for a good night.'+(night()?' Night Shift bonus: ⭐1 more.':'')+'</p><div class="fact">💡 While you sleep, your brain washes itself with fluid and files away what you learned today. That is why sleep helps you remember.</div><div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
   el.querySelector('#go').onclick=function(){hub();};
 }
 
 function appleSnack(){
-  askMath('Apple Snack: count the fuel',function(){R.done.apple=true;R.glu=clamp(R.glu+3);R.coin+=2;unlockJ('mystery','crack');hud();
+  askMath('Apple Snack: count the fuel',function(){markMissionDone('apple');R.glu=clamp(R.glu+3);R.coin+=2;unlockJ('mystery','crack');hud();
     var el=document.getElementById('s-shop');
     el.innerHTML='<div class="wrap"><div class="card"><div class="big" style="text-align:center">🍎</div><h2>Apple Snack</h2><p>Slow steady fuel. +3 glucose and ⭐2, and the Sugar meter does not go up. Apples do not feed the monsters.</p><div class="fact">💡 An apple has fiber, which makes its sugar come in slowly. Candy has no fiber, so its sugar hits all at once.</div><div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
-    el.querySelector('#go').onclick=function(){hub();};});
+    el.querySelector('#go').onclick=function(){hub();};},null,'Back to map');
 }
 
 /* ---------- MATH ---------- */
@@ -718,11 +1610,11 @@ function makeProblem(){
   return {q:q,ans:ans};
 }
 function rnd(n){return Math.floor(Math.random()*n);}
-function askMath(prompt,onRight,onBack){
+function askMath(prompt,onRight,onBack,backLabel){
   var pr=makeProblem();var typed='';var tries=0;
   var el=document.getElementById('s-shop');
   function draw(){
-    el.innerHTML='<div class="wrap"><div class="card"><h2>🧮 '+esc(prompt)+'</h2><div class="prob">'+pr.q+' = ?</div><div class="ans" id="ans">'+(typed||'_')+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'✔'].map(function(k){return '<button class="btn" data-k="'+k+'">'+k+'</button>';}).join('')+'</div><div class="row"><button class="btn ghost" id="mback">◀ Back, no buy</button></div></div></div>';
+    el.innerHTML='<div class="wrap"><div class="card"><h2>🧮 '+esc(prompt)+'</h2><div class="prob">'+pr.q+' = ?</div><div class="ans" id="ans">'+(typed||'_')+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'✔'].map(function(k){return '<button class="btn" data-k="'+k+'">'+k+'</button>';}).join('')+'</div><div class="row"><button class="btn ghost" id="mback">◀ '+(backLabel||'Back, no buy')+'</button></div></div></div>';
     el.querySelector('#mback').onclick=function(){if(onBack)onBack();else hub();};
     Array.prototype.forEach.call(el.querySelectorAll('.pad .btn'),function(b){b.onclick=function(){var k=b.getAttribute('data-k');
       if(k==='⌫')typed=typed.slice(0,-1);else if(k==='✔'){check();return;}else if(typed.length<3)typed+=k;
@@ -754,7 +1646,7 @@ function pizzaNight(){
     el.innerHTML='<div class="wrap"><div class="card"><h2>🍕 Pizza Night</h2><p>'+slices+' slices landed in the stomach. Each slice melts into 2 fuel. How much fuel is that?</p><div class="prob">'+slices+' x 2 = ?</div><div class="ans" id="ans">'+(typed||'_')+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'✔'].map(function(k){return '<button class="btn" data-k="'+k+'">'+k+'</button>';}).join('')+'</div><div class="row"><button class="btn ghost" id="mback">◀ Back to map</button></div></div></div>';
     el.querySelector('#mback').onclick=function(){hub();};
     Array.prototype.forEach.call(el.querySelectorAll('.pad .btn'),function(b){b.onclick=function(){var k=b.getAttribute('data-k');
-      if(k==='⌫')typed=typed.slice(0,-1);else if(k==='✔'){if(typed===''){toast('Type a number first');return;}if(+typed===ans){SFX.win();flash();R.done.pizza=true;R.glu=clamp(R.glu+4);R.coin+=3;R.sugar+=1;unlockJ('mystery','hiccup');unlockJ('mystery','newstomach');hud();
+      if(k==='⌫')typed=typed.slice(0,-1);else if(k==='✔'){if(typed===''){toast('Type a number first');return;}if(+typed===ans){SFX.win();flash();markMissionDone('pizza');R.glu=clamp(R.glu+4);R.coin+=3;R.sugar+=1;unlockJ('mystery','hiccup');unlockJ('mystery','newstomach');hud();
           el.innerHTML='<div class="wrap"><div class="card"><h2>🍕 Pizza melted!</h2><p>'+ans+' fuel. The crew scoops up 4 glucose and the Brain pays ⭐3. Big meals also feed the monsters a little.</p><div class="fact">💡 Pizza has fat, so it melts slowly. That is why you feel full for a long time.</div><div class="row"><button class="btn" id="go">Back to map ▶</button></div></div></div>';
           el.querySelector('#go').onclick=function(){hub();};}
         else{tries++;SFX.bad();shake();typed='';toast(tries>=3?'It is '+ans+'. Type it in.':tries===2?'Count by 2s: 2, 4, 6...':'Not yet. Try again.');draw();}return;}
@@ -771,6 +1663,7 @@ var G=null;
 function startGame(kind,arg,opts){
   opts=opts||{};
   var el=document.getElementById('s-game');
+  var bossDef=kind==='boss'?BOSSES[arg]:null;
   var INFO={
     race:{t:'🏃 Running Race',who:'oxinator',how:'Drag the pod left and right. Catch blue O2 bubbles. Dodge grey CO2 clouds.',sec:20,good:'#6fb6ff',bad:'#777',gl:'O2',bl:'CO2',mission:'race'},
     swim:{t:'🏊 Swimming',who:'oxinator',how:'Cold water! Drag the pod. Catch warm red blood. Dodge the blue cold spots.',sec:20,good:'#ff5a5a',bad:'#6fb6ff',gl:'WARM',bl:'COLD',mission:'swim'},
@@ -779,12 +1672,28 @@ function startGame(kind,arg,opts){
     flex:{t:'💪 Stretch Out',who:'patchlet',how:'Cramps are knotting up! Tap each knot before it grows. Patchlet smooths it out.',sec:20,lbl:'KNOT',color:'#ff8a3a',mission:'flex',kind:'knee'},
     balance:{t:'👂 Dizzy Spin',who:'oxinator',how:'The kid is spinning! Drag the pod. Catch the green STEADY drops, dodge the purple WOBBLE blobs.',sec:20,good:'#8ee86a',bad:'#b48bff',gl:'STEADY',bl:'WOBBLE',mission:'balance',kind:'race'},
     eyespy:{t:'👁️ Eye Spy',who:'fighty',how:'Pollen is sneaking in among the red cells. Tap only the yellow pollen. Leave the red cells alone!',sec:18,germ:'pollen',mission:'eyespy',kind:'swat'},
-    swat:{t:'⚪ Fighty vs '+(GERMS[arg]?GERMS[arg].nm:'Germ'),who:'fighty',how:'Germs are crawling in! Tap the green germs. Do NOT tap the red cells, they are friends.',sec:18,germ:arg},
+    swat:{t:'⚪ Fighty vs '+(GERMS[arg]?GERMS[arg].nm:'Germ'),who:'fighty',how:SWAT_HOW[arg]||'Germs are crawling in! Tap the green germs. Do NOT tap the red cells, they are friends.',sec:18,germ:arg},
     sneeze:{t:'🤧 Sneeze Attack',who:'fighty',how:'Dust is drifting toward the nose! Tap every dust puff. Leave the red cells alone.',sec:18,germ:'dust',mission:'sneeze',kind:'swat'},
     relay:{t:'⚡ Reflex Test',who:'nerve',how:'Relay stations light up with numbers. Tap them IN ORDER, 1 then 2 then 3. Each finished chain is a message delivered, and the chains get longer.',sec:20,mission:'relay'},
     wanted:{t:'🛡️ Wanted Poster',who:'antibody',how:'Look at the WANTED color at the top. Tap only germs of that color. Other germs and red cells are not yours today.',sec:20,mission:'wanted',kind:'swat'},
     chop:{t:'🧪 Chop Shop',who:'enzyme',how:'Food chains are floating in. Tap a chain to cut it in half. Keep cutting until every piece is a single bite. Single bites get absorbed and count.',sec:20,mission:'chop'},
-    boss:{t:(GERMS[arg]?GERMS[arg].ic+' '+GERMS[arg].nm:'Boss'),who:'fighty',how:({
+    desk:{t:'💻 Desk Day',who:'patchlet',how:'Hours in a chair! Tap each STIFF spot before it sets. Patchlet gets the blood moving.',sec:20,lbl:'STIFF',color:'#b48bff',mission:'desk',kind:'knee',mystery:'discs',
+      doneTxt:'Patchlet loosened {n} stiff spots. The back can move again.',fact:'Standing up and moving for a couple of minutes every half hour keeps the blood flowing and the muscles loose.'},
+    walk:{t:'🚶 Walk It Off',who:'oxinator',how:'Time for a brisk walk. Drag the pod. Catch the green STEP bubbles. Dodge the grey COUCH clouds.',sec:20,good:'#3fae5a',bad:'#777',gl:'STEP',bl:'COUCH',mission:'walk',kind:'race',
+      doneTxt:'Oxinator logged {n} steps. The heart is pumping hard, and a heart that gets a workout stays strong.',fact:'A brisk walk makes muscles pull sugar out of the blood, and regular walking raises the helpful HDL carriers. Bones get stronger from carrying the weight.'},
+    water:{t:'🚰 Water Break',who:'fighty',how:'Too much salt in the blood! Tap the white salt grains so the kidneys can flush them. Leave the red cells alone.',sec:18,germ:'salt',mission:'water',kind:'swat',mystery:'silent',
+      doneTxt:'Fighty sent {n} salt grains to the kidneys. Out they go.'},
+    checkup:{t:'🌡️ Checkup',who:'oxinator',how:'The doctor runs the tests IN ORDER, 1 then 2 then 3: pressure cuff, heartbeat, blood test. The lists get longer.',sec:20,mission:'checkup',kind:'relay',mystery:'insulin',
+      doneTxt:'Oxinator got through {n} test stations in the right order. The results are in.',fact:'High blood pressure and high cholesterol usually cause no feeling at all. A checkup is the only way to find them early.'},
+    growth:{t:'📏 Growth Spurt',who:'oxinator',how:'The growth plates are building new bone! Drag the pod. Catch the blue CALCIUM blocks. Dodge the grey NO SLEEP clouds.',sec:20,good:'#4f9dff',bad:'#777',gl:'CALCIUM',bl:'NO SLEEP',mission:'growth',kind:'race',mystery:'plates',
+      doneTxt:'Oxinator delivered {n} calcium blocks to the growth plates. The teen is a tiny bit taller.',fact:'Most growth hormone comes out during deep sleep. A growing body that skips sleep is skipping building time.'},
+    sports:{t:'⚽ Sports Day',who:'oxinator',how:'Game day! Drag the pod. Catch blue O2 bubbles for the muscles. Dodge the orange HEAT blobs.',sec:20,good:'#6fb6ff',bad:'#ff8a3a',gl:'O2',bl:'HEAT',mission:'sports',kind:'race',
+      doneTxt:'Oxinator fed the muscles {n} oxygen bubbles. Good game.',fact:'Working muscles make a lot of heat. Blood carries that heat out to the skin, which is why faces turn red in a game.'},
+    sweat:{t:'💦 Sweat Patrol',who:'patchlet',how:'The body is overheating! Tap each HOT spot before it spreads. Patchlet opens the sweat glands.',sec:20,lbl:'HOT',color:'#ff8a3a',mission:'sweat',kind:'knee',mystery:'stink',
+      doneTxt:'Patchlet cooled {n} hot spots. Sweat is doing its job.',fact:'Sweat cools you when it dries. The water turning into vapor carries heat away from the skin.'},
+    voice:{t:'🎤 Voice Crack',who:'oxinator',how:'The voice box grew again. Sing the notes IN ORDER, 1 then 2 then 3, to teach the Brain the new vocal cords. The songs get longer.',sec:20,mission:'voice',kind:'relay',mystery:'voicecrack',
+      doneTxt:'Oxinator pushed air through {n} notes in the right order. The voice held steady.',fact:'Sound is made when air from the lungs makes the vocal cords shake. Longer, thicker cords shake slower, and slower means a lower note.'},
+    boss:{t:(GERMS[arg]?GERMS[arg].ic+' '+GERMS[arg].nm:'Boss'),who:'fighty',how:(bossDef&&bossDef.how)||({
       sugar:'Sugar blobs are raining down! Tap each one before it lands. The monster gets FASTER as it gets weaker. 8 land and Fighty is out.',
       cold:'The virus makes COPIES. Leave one alone too long and it splits in two. Tap them fast and keep the count down. 14 on screen and the Lungs are overrun.',
       bellybug:'The Belly Bug darts around and spits acid. Tap the BUG itself to hurt it. Acid that lands on the stomach wall counts as a miss. 8 misses and Fighty is out.',
@@ -794,8 +1703,9 @@ function startGame(kind,arg,opts){
   };
   var info=Object.assign({},INFO[kind]);var base=info.kind||kind;
   var tiredCrew=info.sec>0&&R.crew[info.who]===0;if(tiredCrew){info.sec=Math.round(info.sec*.6);info.how=CREW[info.who].nm+' is out of energy, so there is only '+info.sec+' seconds this time. '+info.how;}
+  info.how=sayWho(info.how);
   var spd=1,starMul=1;if(opts.daily){if(opts.mod==='fast')spd=1.35;if(opts.mod==='long'&&info.sec>0)info.sec+=10;if(opts.mod==='double')starMul=2;info.t='📋 '+info.t;info.how='TODAY\'S BODY REPORT. '+MODS[opts.mod]+' '+info.how;}
-  var bestK=kind==='boss'?'boss:'+arg:bestKey(kind,arg);if(P.best[bestK]&&!opts.daily)info.how+=' Your best: '+P.best[bestK]+(kind==='boss'?' seconds.':'.');if(base==='swim')base='race';if(base==='teeth')base='knee';if(base==='sneeze')base='swat';var friendRate=kind==='eyespy'?.55:.25;
+  var bestK=kind==='boss'?'boss:'+arg:bestKey(kind,arg);if(S.best[bestK]&&!opts.daily)info.how+=' Your best: '+S.best[bestK]+(kind==='boss'?' seconds.':'.');if(base==='swim')base='race';if(base==='teeth')base='knee';if(base==='sneeze')base='swat';var friendRate=kind==='eyespy'?.55:.25;
   el.innerHTML='<div class="wrap"><h2>'+info.t+'</h2><div id="gameWrap"><canvas id="game" width="900" height="500"></canvas><div id="gameHud"><span id="gScore">0</span><span id="gTime"></span></div><div id="gameMsg"><div style="font-size:48px">'+CREW[info.who].ic+'</div><h3>'+CREW[info.who].nm+' is up!</h3><p>'+info.how+'</p><button class="btn" id="gStart">Go!</button></div></div></div>';
   show('game');
   var cv=el.querySelector('#game'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
@@ -806,7 +1716,7 @@ function startGame(kind,arg,opts){
   if(kind==='wanted'){G.wanted=Math.floor(Math.random()*3);}
   var B=kind==='boss'?BOSSES[arg]:null;
   function pos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
-  var BK=B?arg:null;
+  var BK=B?(B.fight||arg):null; /* which fight mechanic this boss uses */
   function hitBoss(x,y){G.score++;G.combo++;G.hit=3;G.hp-=1;spark(x,y,B.blob);SFX.combo(G.combo);shake();}
   wrap.onpointerdown=function(e){if(G.over||G.t===0)return;var p=pos(e);
     if(base==='race'||BK==='fever'){G.px=p.x;return;}
@@ -831,14 +1741,15 @@ function startGame(kind,arg,opts){
     else if(base==='race'){if(Math.random()<dt*2.2){var bad=Math.random()<.3;G.items.push({x:40+Math.random()*(W-80),y:-20,r:bad?26:20,vy:120+Math.random()*120+G.t*4,bad:bad});}}
     else if(base==='knee'){if(Math.random()<dt*1.5){G.items.push({x:60+Math.random()*(W-120),y:80+Math.random()*(H-160),r:14,grow:18+Math.random()*10});}}
     else if(base==='swat'){if(Math.random()<dt*(1.8+G.t*.04)){var fr=Math.random()<friendRate;var side=Math.random()<.5?-1:1;G.items.push({x:side<0?-30:W+30,y:70+Math.random()*(H-140),r:fr?22:24,vx:-side*(60+Math.random()*80+G.t*3),wob:Math.random()*6.28,friend:fr,col:kind==='wanted'?Math.floor(Math.random()*3):0});}}
-    else if(BK==='sugar'){var rage=1-G.hp/G.maxhp;if(Math.random()<dt*(1.5+rage*2.2)){G.items.push({x:200+Math.random()*(W-400),y:150,r:24,vy:90+Math.random()*90+rage*180,vx:(Math.random()-.5)*(120+rage*160)});}}
+    else if(BK==='sugar'){var rage=1-G.hp/G.maxhp;if(Math.random()<dt*(1.5+rage*2.2)){G.items.push({x:200+Math.random()*(W-400),y:150,r:24,vy:90+Math.random()*90+rage*180,vx:(Math.random()-.5)*(120+rage*160),wob:Math.random()*6.28});}}
     else if(BK==='cold'){if(G.items.length<3||Math.random()<dt*.7){var sd=Math.random()<.5?-1:1;G.items.push({x:sd<0?-20:W+20,y:90+Math.random()*(H-180),r:22,vx:-sd*(50+Math.random()*50),vy:(Math.random()-.5)*60,age:0,wob:Math.random()*6.28});}}
     else if(BK==='bellybug'){if(!G.bug)G.bug={x:W/2,y:H/2,tx:W/2,ty:H/2,r:40,speed:220,spit:0,sq:1};var bg=G.bug;bg.spit+=dt;var every=Math.max(.55,1.3-(1-G.hp/G.maxhp)*.6);if(bg.spit>every){bg.spit=0;G.items.push({x:bg.x,y:bg.y+20,r:16,vy:160+Math.random()*120,vx:(Math.random()-.5)*160});}}
     else if(BK==='cavity'){if(!G.teeth)G.teeth=[0,1,2,3,4,5,6,7].map(function(i){return {x:150+i*86,cav:false,busy:false};});if(Math.random()<dt*(.9+(1-G.hp/G.maxhp)*.8)){var free=G.teeth.map(function(t,i){return i;}).filter(function(i){return !G.teeth[i].cav&&!G.teeth[i].busy;});if(free.length){var ti=free[Math.floor(Math.random()*free.length)];G.teeth[ti].busy=true;G.items.push({x:G.teeth[ti].x,y:H-95,r:10,grow:4.5+Math.random()*3+(1-G.hp/G.maxhp)*5,tooth:ti,wob:Math.random()*6.28});}}}
     else if(BK==='fever'){if(G.temp==null)G.temp=35;G.temp+=dt*(2.2+(1-G.hp/G.maxhp)*1.5);if(Math.random()<dt*2.3){var fire=Math.random()<.4;G.items.push({x:60+Math.random()*(W-120),y:-20,r:fire?24:19,vy:130+Math.random()*130,fire:fire});}}
   }
-  function drawTeeth(){if(!G.teeth)return;ctx.fillStyle='#e9b7c2';ctx.fillRect(0,H-40,W,40);G.teeth.forEach(function(t){ctx.fillStyle=t.cav?'#b9a98f':'#fffdf6';ctx.strokeStyle='#2a080e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(t.x-30,H-40);ctx.lineTo(t.x-30,H-125);ctx.quadraticCurveTo(t.x,H-150,t.x+30,H-125);ctx.lineTo(t.x+30,H-40);ctx.closePath();ctx.fill();ctx.stroke();if(t.cav){ctx.fillStyle='#3a2210';ctx.beginPath();ctx.arc(t.x,H-95,16,0,7);ctx.fill();}});}
-  function drawThermo(){var x=W-60,top=80,hgt=H-160;ctx.fillStyle='#2a080e';ctx.fillRect(x-14,top,28,hgt);ctx.beginPath();ctx.arc(x,top+hgt+10,26,0,7);ctx.fill();var f=Math.max(0,Math.min(1,(G.temp||35)/100));var g=ctx.createLinearGradient(0,top+hgt,0,top);g.addColorStop(0,'#6fb6ff');g.addColorStop(.6,'#ffcc4d');g.addColorStop(1,'#ff5a5a');ctx.fillStyle=g;ctx.fillRect(x-8,top+hgt*(1-f),16,hgt*f);ctx.beginPath();ctx.arc(x,top+hgt+10,20,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('HEAT',x,top-10);}
+  function drawTeeth(){if(!G.teeth)return;var wall=B&&B.wall; /* wall: the same fight drawn as an artery wall with plaque */
+    ctx.fillStyle=wall?'#7a1f2b':'#e9b7c2';ctx.fillRect(0,H-40,W,40);G.teeth.forEach(function(t){ctx.fillStyle=wall?(t.cav?'#ffe08a':'#c8303a'):(t.cav?'#b9a98f':'#fffdf6');ctx.strokeStyle='#2a080e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(t.x-30,H-40);ctx.lineTo(t.x-30,H-125);ctx.quadraticCurveTo(t.x,H-150,t.x+30,H-125);ctx.lineTo(t.x+30,H-40);ctx.closePath();ctx.fill();ctx.stroke();if(t.cav){ctx.fillStyle=wall?'#ffcc4d':'#3a2210';ctx.beginPath();ctx.arc(t.x,H-95,16,0,7);ctx.fill();}});}
+  function drawThermo(){var x=W-60,top=80,hgt=H-160;ctx.fillStyle='#2a080e';ctx.fillRect(x-14,top,28,hgt);ctx.beginPath();ctx.arc(x,top+hgt+10,26,0,7);ctx.fill();var f=Math.max(0,Math.min(1,(G.temp||35)/100));var g=ctx.createLinearGradient(0,top+hgt,0,top);g.addColorStop(0,'#6fb6ff');g.addColorStop(.6,'#ffcc4d');g.addColorStop(1,'#ff5a5a');ctx.fillStyle=g;ctx.fillRect(x-8,top+hgt*(1-f),16,hgt*f);ctx.beginPath();ctx.arc(x,top+hgt+10,20,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText((B&&B.gauge)||'HEAT',x,top-10);}
   var NIGHT=night();
   function darken(c){var n=parseInt(c.slice(1),16);var r=(n>>16)&255,g=(n>>8)&255,b=n&255;return 'rgb('+Math.round(r*.45)+','+Math.round(g*.45)+','+Math.round(b*.55)+')';}
   function germFace(it,color){
@@ -852,6 +1763,7 @@ function startGame(kind,arg,opts){
     ctx.fillStyle='#2a080e';ctx.beginPath();ctx.arc(it.x-6,it.y-3,2.5,0,7);ctx.arc(it.x+6,it.y-3,2.5,0,7);ctx.fill();ctx.beginPath();ctx.arc(it.x,it.y+3,5,0.3,2.8);ctx.strokeStyle='#2a080e';ctx.lineWidth=2;ctx.stroke();}
   function step(ts){
     if(!G||G.over)return;
+    if(G.paused){G.last=0;G.raf=requestAnimationFrame(step);return;} /* menu is open */
     var dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;
     if(G.hit>0){G.hit--;ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,0,W,H);G.raf=requestAnimationFrame(step);return;}
     G.t+=dt;spawn(dt*G.spd);
@@ -860,11 +1772,11 @@ function startGame(kind,arg,opts){
     ctx.strokeStyle=NIGHT&&kind!=='teeth'?'#241030':kind==='swim'?'#3b4a7a':kind==='teeth'?'#d8ccb4':kind==='balance'?'#2d3e55':kind==='eyespy'?'#55407a':kind==='flex'?'#8a2a2a':kind==='relay'?'#2a2a5a':kind==='chop'?'#5a4520':kind==='wanted'?'#4a2a5a':'#7a1f2b';ctx.lineWidth=40;ctx.lineCap='round';
     for(var i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-50,80+i*120+Math.sin(G.t+i)*10);ctx.bezierCurveTo(W*.3,40+i*120,W*.7,120+i*120,W+50,80+i*120);ctx.stroke();}
     if(B){
-      if(BK==='bellybug'){var bg=G.bug;if(bg){var dx=bg.tx-bg.x,dy=bg.ty-bg.y,dd=Math.hypot(dx,dy);if(dd<8){bg.tx=80+Math.random()*(W-160);bg.ty=110+Math.random()*(H-220);}else{bg.x+=dx/dd*bg.speed*dt;bg.y+=dy/dd*bg.speed*dt;}bg.sq+=(1-bg.sq)*dt*8;ctx.save();ctx.translate(bg.x,bg.y);ctx.scale(bg.sq,2-bg.sq);ctx.font='80px serif';ctx.textAlign='center';ctx.fillText(GERMS.bellybug.ic,0,28);ctx.restore();}}
-      else if(BK==='cavity'){drawTeeth();ctx.font='60px serif';ctx.textAlign='center';ctx.fillText(GERMS.cavity.ic,W/2,130+Math.sin(G.t*3)*6);}
-      else if(BK==='fever'){ctx.font='90px serif';ctx.textAlign='center';ctx.fillText(GERMS.fever.ic,W/2,125+Math.sin(G.t*3)*8);drawThermo();ctx.fillStyle='rgba(255,90,40,'+(Math.max(0,(G.temp||35)-60)/100)+')';ctx.fillRect(0,0,W,H);}
+      if(BK==='bellybug'){var bg=G.bug;if(bg){var dx=bg.tx-bg.x,dy=bg.ty-bg.y,dd=Math.hypot(dx,dy);if(dd<8){bg.tx=80+Math.random()*(W-160);bg.ty=110+Math.random()*(H-220);}else{bg.x+=dx/dd*bg.speed*dt;bg.y+=dy/dd*bg.speed*dt;}bg.sq+=(1-bg.sq)*dt*8;ctx.save();ctx.translate(bg.x,bg.y);ctx.scale(bg.sq,2-bg.sq);ctx.font='80px serif';ctx.textAlign='center';ctx.fillText(GERMS[G.bossKey].ic,0,28);ctx.restore();}}
+      else if(BK==='cavity'){drawTeeth();ctx.font='60px serif';ctx.textAlign='center';ctx.fillText(GERMS[G.bossKey].ic,W/2,130+Math.sin(G.t*3)*6);}
+      else if(BK==='fever'){ctx.font='90px serif';ctx.textAlign='center';ctx.fillText(GERMS[G.bossKey].ic,W/2,125+Math.sin(G.t*3)*8);drawThermo();ctx.fillStyle='rgba(255,90,40,'+(Math.max(0,(G.temp||35)-60)/100)+')';ctx.fillRect(0,0,W,H);}
       else{ctx.font='90px serif';ctx.textAlign='center';var bob=Math.sin(G.t*3)*8;ctx.fillText(GERMS[G.bossKey].ic,W/2,120+bob);}
-      if(BK==='cold'){ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('Viruses on screen: '+G.items.length+' / 14',W/2,H-16);}
+      if(BK==='cold'){ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText((B.swarm||'Viruses')+' on screen: '+G.items.length+' / '+(B.limit||14),W/2,H-16);}
       ctx.fillStyle='#2a080e';ctx.fillRect(W/2-150,20,300,22);ctx.fillStyle=B.blob;ctx.fillRect(W/2-150,20,300*Math.max(0,G.hp/G.maxhp),22);
       ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText(GERMS[G.bossKey].nm+' '+G.hp+'/'+G.maxhp,W/2,58);
     }
@@ -889,11 +1801,11 @@ function startGame(kind,arg,opts){
         if(it.n===1){ctx.fillStyle='#2a080e';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('bite',it.x,it.y+4);}
       } else if(base==='swat'){it.x+=it.vx*dt;it.y+=Math.sin(G.t*4+it.wob)*40*dt;
         if(it.x<-40||it.x>W+40){G.items.splice(i,1);if(!it.friend&&(kind!=='wanted'||it.col===G.wanted)){G.miss++;G.combo=0;SFX.hit();}continue;}
-        if(it.friend)redCell(it);else germFace(it,kind==='wanted'?WCOL[it.col]:kind==='sneeze'?'#cfcfcf':kind==='eyespy'?'#ffe08a':'#8ee86a');
+        if(it.friend)redCell(it);else germFace(it,kind==='wanted'?WCOL[it.col]:kind==='sneeze'?'#cfcfcf':info.germ==='salt'?'#f4f1ea':kind==='eyespy'?'#ffe08a':'#8ee86a');
       } else if(BK==='cold'){it.x+=it.vx*dt;it.y+=it.vy*dt;it.age+=dt;
         if(it.x<30||it.x>W-30)it.vx*=-1;if(it.y<70||it.y>H-40)it.vy*=-1;it.x=Math.max(30,Math.min(W-30,it.x));it.y=Math.max(70,Math.min(H-40,it.y));
-        if(it.age>3.2&&it.r>=15){it.age=0;it.r*=.82;G.items.push({x:it.x+20,y:it.y-10,r:it.r,vx:-it.vx+(Math.random()-.5)*40,vy:it.vy+(Math.random()-.5)*60,age:0,wob:Math.random()*6.28});SFX.bad();spark(it.x,it.y,'#8ee86a');}
-        germFace(it,'#8ee86a');
+        if(it.age>(B.split||3.2)&&it.r>=15){it.age=0;it.r*=.82;G.items.push({x:it.x+20,y:it.y-10,r:it.r,vx:-it.vx+(Math.random()-.5)*40,vy:it.vy+(Math.random()-.5)*60,age:0,wob:Math.random()*6.28});SFX.bad();spark(it.x,it.y,'#8ee86a');}
+        germFace(it,B.blob);
       } else if(BK==='bellybug'){it.y+=it.vy*dt;it.x+=it.vx*dt;
         if(it.y>H+10){G.items.splice(i,1);G.miss++;G.combo=0;SFX.hit();shake();continue;}
         ctx.beginPath();ctx.moveTo(it.x,it.y-it.r-8);ctx.quadraticCurveTo(it.x+it.r,it.y,it.x,it.y+it.r);ctx.quadraticCurveTo(it.x-it.r,it.y,it.x,it.y-it.r-8);ctx.fillStyle='#b4ff7a';ctx.fill();ctx.strokeStyle='#2a080e';ctx.lineWidth=2;ctx.stroke();
@@ -903,7 +1815,7 @@ function startGame(kind,arg,opts){
       } else if(BK==='fever'){it.y+=it.vy*dt;
         if(Math.hypot(it.x-G.px,it.y-(H-60))<it.r+34){G.items.splice(i,1);if(it.fire){G.temp+=11;G.miss++;G.combo=0;SFX.hit();shake();spark(it.x,it.y,'#ff8a3a');}else{G.temp=Math.max(0,G.temp-9);hitBoss(it.x,it.y);}continue;}
         if(it.y>H+30){G.items.splice(i,1);continue;}
-        if(it.fire){ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('🔥',it.x,it.y+12);}else{ctx.beginPath();ctx.moveTo(it.x,it.y-it.r-6);ctx.quadraticCurveTo(it.x+it.r,it.y+2,it.x,it.y+it.r);ctx.quadraticCurveTo(it.x-it.r,it.y+2,it.x,it.y-it.r-6);ctx.fillStyle='#6fb6ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+        if(it.fire){ctx.font='34px serif';ctx.textAlign='center';ctx.fillText((B&&B.badIc)||'🔥',it.x,it.y+12);}else{ctx.beginPath();ctx.moveTo(it.x,it.y-it.r-6);ctx.quadraticCurveTo(it.x+it.r,it.y+2,it.x,it.y+it.r);ctx.quadraticCurveTo(it.x-it.r,it.y+2,it.x,it.y-it.r-6);ctx.fillStyle='#6fb6ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
       } else {it.y+=it.vy*dt;it.x+=it.vx*dt;
         if(it.y>H+20){G.items.splice(i,1);G.miss++;G.combo=0;SFX.hit();shake();continue;}
         if(NIGHT){germFace(it,B.blob);}else{ctx.beginPath();ctx.arc(it.x,it.y,it.r,0,7);ctx.fillStyle=B.blob;ctx.fill();ctx.fillStyle='#2a080e';ctx.beginPath();ctx.arc(it.x-8,it.y-4,3,0,7);ctx.arc(it.x+8,it.y-4,3,0,7);ctx.fill();}
@@ -911,9 +1823,9 @@ function startGame(kind,arg,opts){
     }
     if(base==='race'||BK==='fever'){var sq=1+Math.min(.25,Math.abs(G.px-(G.lastpx||G.px))*.01);G.lastpx=G.px;ctx.save();ctx.translate(G.px,H-60);ctx.scale(sq,1/sq);ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.fillStyle='rgba(79,227,210,.7)';ctx.fill();ctx.strokeStyle='#bffaf3';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fillStyle='#ff5a5a';ctx.fill();ctx.restore();}
     for(i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.l-=dt*2.5;if(p.l<=0){parts.splice(i,1);continue;}ctx.globalAlpha=p.l;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6);}ctx.globalAlpha=1;
-    el.querySelector('#gScore').textContent=(BK==='cavity'?'Brushed off: ':BK==='fever'?'Cooled: ':B?'Swats: ':base==='relay'?'Delivered: ':base==='chop'?'Bites: ':base==='swat'?'Swatted: ':base==='knee'?'Plugged: ':'Caught: ')+G.score+(base==='chop'?'':'  Missed: '+G.miss)+(G.combo>=3?'  🔥x'+G.combo:'');
+    el.querySelector('#gScore').textContent=(B&&B.verb?B.verb+': ':BK==='cavity'?'Brushed off: ':BK==='fever'?'Cooled: ':B?'Swats: ':base==='relay'?'Delivered: ':base==='chop'?'Bites: ':base==='swat'?'Swatted: ':base==='knee'?'Plugged: ':'Caught: ')+G.score+(base==='chop'?'':'  Missed: '+G.miss)+(G.combo>=3?'  🔥x'+G.combo:'');
     el.querySelector('#gTime').textContent=B?'':Math.ceil(info.sec-G.t)+'s';
-    var lost=B&&(BK==='cold'?G.items.length>=14:BK==='cavity'?G.teeth&&G.teeth.filter(function(t){return t.cav;}).length>=4:BK==='fever'?(G.temp||0)>=100:G.miss>=8);
+    var lost=B&&(BK==='cold'?G.items.length>=(B.limit||14):BK==='cavity'?G.teeth&&G.teeth.filter(function(t){return t.cav;}).length>=4:BK==='fever'?(G.temp||0)>=100:G.miss>=8);
     var end=B?(G.hp<=0||lost):G.t>=info.sec;
     if(end)finish();else G.raf=requestAnimationFrame(step);
   }
@@ -923,84 +1835,100 @@ function startGame(kind,arg,opts){
     if(base==='race'){stars=Math.min(5,Math.floor(G.score/3));var dmg=Math.floor(G.miss/4);R.crew[who]=Math.max(0,R.crew[who]-dmg);
       if(kind==='race'){R.o2=clamp(R.o2+Math.min(4,Math.floor(G.score/4)));txt='Oxinator caught '+G.score+' bubbles. The legs got their oxygen. ⭐'+stars+(dmg?' Oxinator is tired from the CO2.':'');fact='Muscles burn more oxygen when you run, so your heart beats faster to deliver it.';unlockJ('mystery','goose');}
       else if(kind==='swim'){R.glu=clamp(R.glu+Math.min(3,Math.floor(G.score/5)));txt='Oxinator kept '+G.score+' warm blood bubbles moving. The kid stayed warm in the pool. ⭐'+stars;fact='In cold water your body pulls warm blood toward your middle to protect your heart and brain. That is why fingers get cold first.';}
-      else{unlockJ('mystery','earwax');txt='Oxinator caught '+G.score+' steady drops. The spinning stopped and the kid did not fall over. ⭐'+stars;fact=ORGANS.ears.fact;}}
+      else if(kind==='balance'){unlockJ('mystery','earwax');txt='Oxinator caught '+G.score+' steady drops. The spinning stopped and the kid did not fall over. ⭐'+stars;fact=ORGANS.ears.fact;}}
     else if(base==='knee'){stars=Math.min(5,Math.floor(G.score/3));var d2=Math.floor(G.miss/3);R.crew[who]=Math.max(0,R.crew[who]-d2);
       if(kind==='knee'){R.h2o=clamp(R.h2o-Math.min(3,G.miss));txt='Patchlet plugged '+G.score+' leaks. A scab is forming. ⭐'+stars+(G.miss?' Some blood leaked out ('+Math.min(3,G.miss)+' water).':'');fact='A scab is a dried plug of platelets and sticky threads called fibrin. Picking it reopens the leak.';unlockJ('mystery','yawn');}
       else if(kind==='teeth'){unlockJ('germ','cavity');txt='Patchlet swept out '+G.score+' cavity germs. Teeth are clean. ⭐'+stars;fact=GERMS.cavity.fact;}
-      else{unlockJ('mystery','heat');txt='Patchlet smoothed out '+G.score+' knots. The muscles are loose and warm. ⭐'+stars;fact='A cramp is a muscle squeezing and forgetting to let go. Water, salt, and stretching help it relax.';}}
+      else if(kind==='flex'){unlockJ('mystery','heat');txt='Patchlet smoothed out '+G.score+' knots. The muscles are loose and warm. ⭐'+stars;fact='A cramp is a muscle squeezing and forgetting to let go. Water, salt, and stretching help it relax.';}}
     else if(base==='relay'){stars=Math.min(5,Math.floor(G.score/4));R.crew[who]=Math.max(0,R.crew[who]-Math.floor(G.miss/3));txt='Zap delivered '+Math.floor(G.score/3)+' messages, '+G.score+' stations in a row. ⭐'+stars;fact='Nerves pass a message like a line of people whispering. Each one hands it to the next, in order, so fast it feels instant.';}
     else if(base==='chop'){stars=Math.min(5,Math.floor(G.score/5));txt='Snip chopped the food into '+G.score+' bites the body can use. ⭐'+stars;fact='Digestion is cutting. Teeth cut big, the stomach churns, and enzymes cut the pieces too small to see. Only tiny pieces can pass into the blood.';R.glu=clamp(R.glu+Math.min(3,Math.floor(G.score/6)));}
     else if(base==='swat'){stars=Math.min(5,Math.floor(G.score/4));var d3=Math.floor(G.miss/3);R.crew[who]=Math.max(0,R.crew[who]-d3);var gk=info.germ;if(gk)unlockJ('germ',gk);
       if(kind==='wanted'){txt='Lock caught '+G.score+' of the wanted germs and left the rest alone. ⭐'+stars+(G.miss?' A few wrong ones got tapped.':'');fact=CREW.antibody.fact;}
       else if(kind==='sneeze'){unlockJ('mystery','sneezeeyes');txt='Fighty swatted '+G.score+' dust puffs. AH-CHOO! The rest blasted out the nose. ⭐'+stars;}
       else if(kind==='eyespy'){unlockJ('mystery','tickle');txt='Fighty spotted '+G.score+' pollen grains hiding in the crowd. Sharp eyes! ⭐'+stars+(G.miss?' A few red cells got bonked by mistake.':'');}
-      else txt='Fighty swatted '+G.score+' '+(GERMS[gk]?GERMS[gk].nm:'germ')+' germs. ⭐'+stars+(G.miss?' A few got by, or a red cell got bonked.':'');
+      else txt='Fighty swatted '+G.score+' '+germPlural(gk)+'. ⭐'+stars+(G.miss?' A few got by, or a red cell got bonked.':'');
       fact=gk&&GERMS[gk]?GERMS[gk].fact:'';}
     else{won=G.hp<=0;var bk=G.bossKey;
-      if(won){stars=5;if(!G.daily)R.boss=bk;P.wins++;var firstWin=!P.bosses[bk];P.bosses[bk]=true;B.unlocks.forEach(function(u){if(P.unlocked.indexOf(u)<0)P.unlocked.push(u);});unlockJ('germ',bk);if(bk==='sugar')unlockJ('mystery','fat');SFX.win();flash();txt=(G.daily?'Rematch won! '+GERMS[bk].nm+' is down again.':B.win)+' ⭐5';fact=GERMS[bk].fact;
-        var secs=Math.round(G.t);if(!P.best['boss:'+bk]||secs<P.best['boss:'+bk]){P.best['boss:'+bk]=secs;txt+=' <b style="color:#ffcc4d">Best time: '+secs+'s!</b>';}
+      if(won){stars=B.mini?3:5;if(B.mini)R.miniDone[bk]=true;else if(!G.daily)R.boss=bk;if(night())S.flags.nightWin=true;S.wins++;var firstWin=!S.bosses[bk];S.bosses[bk]=true;onBossBeaten(bk);B.unlocks.forEach(function(u){if(S.unlocked.indexOf(u)<0)S.unlocked.push(u);});unlockJ('germ',bk);if(bk==='sugar')unlockJ('mystery','fat');SFX.win();flash();txt=(G.daily?'Rematch won! '+GERMS[bk].nm+' is down again.':B.win)+' ⭐'+stars;fact=GERMS[bk].fact;
+        var secs=Math.round(G.t);if(!S.best['boss:'+bk]||secs<S.best['boss:'+bk]){S.best['boss:'+bk]=secs;txt+=' <b style="color:#ffcc4d">Best time: '+secs+'s!</b>';}
         if(firstWin&&B.unlocks.length)txt+='<div class="row" style="justify-content:center">'+B.unlocks.map(function(u){return '<span class="punch" style="font-size:44px">'+ORGANS[u].ic+'</span>';}).join('')+'</div><b style="color:#ffcc4d">NEW AREAS UNLOCKED</b>';
         var nc=Object.keys(CREW).filter(function(c){return CREW[c].unlock===bk&&!P.crew2[c];})[0];
         if(nc){P.crew2[nc]=true;R.crew[nc]=3;unlockJ('cell',nc);txt+='<div class="crew" style="justify-content:center;margin-top:10px"><div class="cell punch" style="flex:0 1 260px">'+cellSvg(nc)+'<div><b>'+CREW[nc].nm+' joins the crew!</b><span class="sub">'+CREW[nc].kind+' · '+CREW[nc].job.split('.')[0]+'.</span></div></div></div><b style="color:#ffcc4d">NEW CREW MEMBER</b>';}}
       else{R.crew.fighty=0;R.sugar=Math.max(0,R.sugar-2);
-        txt=({sugar:'Too many sugar blobs got through. Fighty needs a snack and a rest. The monster shrank a little. Come back and try again.',
+        txt=B.lose||({sugar:'Too many sugar blobs got through. Fighty needs a snack and a rest. The monster shrank a little. Come back and try again.',
           cold:'The virus made too many copies and filled the Lungs. Fighty needs a rest. Next time, pop them before they split.',
           bellybug:'Too much acid hit the stomach wall. Fighty needs a rest. Next time, chase the bug itself.',
           cavity:'Four teeth got cavities. Fighty needs a rest. Next time, brush the drillers off faster.',
           fever:'The heat got too high and Fighty overheated. Next time, catch more water and dodge the fire.'})[bk];
-        fact=({sugar:'Sugar crashes happen when a big spike drops fast. Slow fuel like apples and bread keeps the body steady.',
+        fact=B.loseFact||({sugar:'Sugar crashes happen when a big spike drops fast. Slow fuel like apples and bread keeps the body steady.',
           cold:'Viruses spread by making copies inside your cells. Rest and fluids give your white cells time to catch up.',
           bellybug:'Stomach acid is strong, but the stomach wall has a slime shield. A belly bug makes the wall angry and crampy.',
           cavity:'A cavity is a hole that acid drilled in the enamel. Once it is through, a dentist has to fill it.',
           fever:'A fever is helpful up to a point. Water and rest help the body cool back down when the fight is over.'})[bk];}}
-    if(info.mission)R.done[info.mission]=true;
+    if(!B&&info.doneTxt)txt=info.doneTxt.replace('{n}',G.score)+' ⭐'+stars;
+    if(!B&&info.fact)fact=info.fact;
+    if(!B&&info.mystery)unlockJ('mystery',info.mystery);
+    txt=sayWho(txt);
+    if(info.mission)markMissionDone(info.mission);
     var bk2=B?'boss:'+G.bossKey:bestKey(kind,arg);
-    if(!B&&G.score>(P.best[bk2]||0)){var had=!!P.best[bk2];P.best[bk2]=G.score;if(had)txt+=' <b style="color:#ffcc4d">NEW BEST: '+G.score+'!</b>';else txt+=' <span class="sub">First score saved: '+G.score+'.</span>';}
+    if(!B&&G.score>(S.best[bk2]||0)){var had=!!S.best[bk2];S.best[bk2]=G.score;if(had)txt+=' <b style="color:#ffcc4d">NEW BEST: '+G.score+'!</b>';else txt+=' <span class="sub">First score saved: '+G.score+'.</span>';}
     stars=stars*G.starMul;
     if(G.daily&&(!B||won)){stars+=3;markDaily();txt+='<div class="fact" style="border-left-color:#ffcc4d">📋 Body Report done. Bonus ⭐3'+(G.starMul>1?' and stars doubled':'')+'. Streak: '+P.daily.streak+' day'+(P.daily.streak===1?'':'s')+'.</div>';}
     R.coin+=stars;R.stars+=stars;save();hud();
-    var finishRun=B&&won&&!G.daily;
+    var finishRun=B&&won&&!G.daily&&!B.mini;
     msg.innerHTML='<h3>'+(B&&!won?'Not this time':'Done!')+'</h3><p>'+txt+'</p>'+(fact?'<div class="fact" style="text-align:left">💡 '+fact+'</div>':'')+'<button class="btn" id="gDone">'+(finishRun?'Finish the trip ▶':'Back to map ▶')+'</button>';
-    msg.querySelector('#gDone').onclick=function(){if(finishRun)endRun();else checkTired();};
+    G.endsTrip=finishRun;
+    G.onDone=function(){if(finishRun)endRun();else checkTired();};
+    msg.querySelector('#gDone').onclick=finishGameCard;
   }
   el.querySelector('#gStart').onclick=function(){el.querySelector('#gameMsg').classList.add('hide');G.t=0.0001;G.last=0;if(B){G.bossKey=arg;G.maxhp=B.hp()+bossBonus();G.hp=G.maxhp;}G.raf=requestAnimationFrame(step);};
 }
 
 /* ---------- END OF RUN ---------- */
+/* The bookkeeping for a finished trip. endRun() adds the Trip Complete screen on top. */
+function closeTrip(){
+  R.ended=true;S.runs++;S.bestStars=Math.max(S.bestStars,R.stars);if(R.snacks===0)S.flags.noSnack=true;if(BODY.clogs&&clogCount()===0)S.flags.cleanTrip=true;if(BODY.stressy&&!R.stress)S.flags.calmTrip=true;save();recordPlay();awardStamps();
+}
 function endRun(){
-  R.ended=true;P.runs++;P.bestStars=Math.max(P.bestStars,R.stars);save();recordPlay();
-  var beaten=Object.keys(P.bosses).filter(function(b){return BOSSES[b];}).length,total=Object.keys(BOSSES).length;
-  var order=['sugar','cold','bellybug','cavity','fever'];var nb=order.filter(function(b){return !P.bosses[b];})[0];
-  var next=!nb?'All '+total+' bosses beaten. Replay any of them for stars and fill the Journal. More body coming as Dad builds it.':'Next: the '+GERMS[nb].nm+' is waiting at the '+ORGANS[BOSSES[nb].at].nm+'. The Brain\'s boss board shows what it needs.';
+  closeTrip();
+  var beaten=Object.keys(S.bosses).filter(function(b){return BOSSES[b];}).length,total=Object.keys(BOSSES).length;
+  var nb=Object.keys(BOSSES).filter(function(b){return !S.bosses[b];})[0];
+  var next=!nb?'All '+total+' bosses beaten. Replay any of them for stars, fill the Journal, or pick another body from the Bodies screen.':'Next: the '+GERMS[nb].nm+' is waiting at the '+ORGANS[BOSSES[nb].at].nm+'. The Brain\'s boss board shows what it needs.';
   var el=document.getElementById('s-end');
-  el.innerHTML='<div class="wrap title"><div class="big">🏆</div><h2 style="font-size:40px">Trip Complete</h2><p>Stars this trip: <span class="stars" id="cnt">0</span></p><p class="sub">Journal: '+journalPct()+'% filled · Trips: '+P.runs+' · Bosses: '+beaten+'/'+total+'</p><p>'+next+'</p><div class="row" style="max-width:520px;margin:14px auto 0"><button class="btn" id="again">🚀 New trip</button><button class="btn ghost" id="jr">📖 Journal</button></div></div>';
+  el.innerHTML='<div class="wrap title"><div class="big">🏆</div><h2 style="font-size:40px">Trip Complete</h2><p>Stars this trip: <span class="stars" id="cnt">0</span></p><p class="sub">Journal: '+journalPct()+'% filled · Trips: '+S.runs+' · Bosses: '+beaten+'/'+total+'</p><p>'+next+'</p>'+questNewsHtml()+'<div class="row" style="max-width:520px;margin:14px auto 0"><button class="btn" id="again">🚀 New trip</button><button class="btn teal" id="eb">👤 Bodies</button><button class="btn ghost" id="jr">📖 Journal</button></div></div>';
   show('end');
   var n=0,target=R.stars,c=el.querySelector('#cnt');var iv=setInterval(function(){n++;c.textContent='⭐ '+n;SFX.coin();if(n>=target)clearInterval(iv);},120);if(target===0)c.textContent='⭐ 0';
   el.querySelector('#again').onclick=function(){title();};
   el.querySelector('#jr').onclick=journal;
+  el.querySelector('#eb').onclick=function(){R=null;screenBodySelect();};
 }
 
 /* ---------- JOURNAL ---------- */
-function unlockJ(type,id){var k=type+':'+id;if(!P.journal[k]){P.journal[k]=1;save();toast('📖 New journal card: '+jName(type,id));}}
+function cardExists(type,id){
+  if(type==='cell')return !!CREW[id];
+  if(type==='organ')return !!ORGANS[id];
+  if(type==='germ')return !!GERMS[id];
+  if(type==='vessel')return !!VESSELS[id];
+  return MYSTERIES.some(function(m){return m.id===id;});
+}
+function unlockJ(type,id){if(!cardExists(type,id))return;var k=type+':'+id;if(!S.journal[k]){S.journal[k]=1;save();toast('📖 New journal card: '+jName(type,id));}}
 function jName(t,id){if(t==='cell')return CREW[id].nm;if(t==='organ')return ORGANS[id].nm;if(t==='germ')return GERMS[id].nm;if(t==='vessel')return VESSELS[id]?VESSELS[id].nm:id;if(t==='mystery'){var m=MYSTERIES.filter(function(x){return x.id===id;})[0];return m?m.nm:id;}return id;}
 function allCards(){
   var L=[];
   Object.keys(CREW).forEach(function(k){var c=CREW[k];L.push({t:'cell',id:k,ic:c.ic,nm:c.nm,sub:c.kind,html:'<p>'+esc(c.job)+'</p><p><em>Bio:</em> '+esc(c.bio)+'</p><p><em>Secret:</em> '+esc(c.secret)+'</p><p><em>'+esc(c.fav)+'</em></p><p>'+esc(c.fact)+'</p>'});});
   Object.keys(ORGANS).forEach(function(k){L.push({t:'organ',id:k,ic:ORGANS[k].ic,nm:ORGANS[k].nm,sub:'Organ',txt:ORGANS[k].fact});});
-  Object.keys(GERMS).forEach(function(k){L.push({t:'germ',id:k,ic:GERMS[k].ic,nm:GERMS[k].nm,sub:GERMS[k].boss?'BOSS germ':'Germ',txt:GERMS[k].fact});});
+  Object.keys(GERMS).forEach(function(k){L.push({t:'germ',id:k,ic:GERMS[k].ic,nm:GERMS[k].nm,sub:GERMS[k].mini?'MINI BOSS':GERMS[k].boss?'BOSS germ':'Germ',txt:GERMS[k].fact});});
   Object.keys(VESSELS).forEach(function(k){L.push({t:'vessel',id:k,ic:VESSELS[k].ic,nm:VESSELS[k].nm,sub:'Vessel to the '+ORGANS[k].nm,txt:VESSELS[k].fact});});
   MYSTERIES.forEach(function(m){L.push({t:'mystery',id:m.id,ic:m.ic,nm:m.nm,sub:'Mystery'+(m.by?' · found by '+m.by:''),txt:m.text});});
   return L;
 }
-function journalPct(){var all=allCards();var n=all.filter(function(c){return P.journal[c.t+':'+c.id];}).length;return Math.round(n/all.length*100);}
+function journalPct(){var all=allCards();var n=all.filter(function(c){return S.journal[c.t+':'+c.id];}).length;return Math.round(n/all.length*100);}
 var jtab='cell';
-/* v0.7 migration: old route cards become nothing; grant vessel cards for organs already visited */
-(function(){Object.keys(P.journal).forEach(function(k){if(k.indexOf('map:')===0)delete P.journal[k];if(k.indexOf('organ:')===0&&k!=='organ:heart'){var o=k.slice(6);if(VESSELS[o])P.journal['vessel:'+o]=1;}});save();})();
 function journal(){
   var el=document.getElementById('s-journal');var all=allCards();
   var tabs=[['cell','🔴 Cells'],['organ','❤️ Organs'],['germ','🦠 Germs'],['vessel','🧵 Vessels'],['mystery','❓ Mysteries']];
-  el.innerHTML='<div class="wrap"><h2>📖 Journal · '+journalPct()+'% filled</h2><div class="tabs">'+tabs.map(function(t){var n=all.filter(function(c){return c.t===t[0]&&P.journal[c.t+':'+c.id];}).length,tot=all.filter(function(c){return c.t===t[0];}).length;return '<div class="tab'+(t[0]===jtab?' on':'')+'" data-t="'+t[0]+'">'+t[1]+' '+n+'/'+tot+'</div>';}).join('')+'</div><div class="jgrid">'+
-    all.filter(function(c){return c.t===jtab;}).map(function(c){var on=P.journal[c.t+':'+c.id];return '<div class="jcard'+(on?'':' locked')+'"><div class="ic">'+(on?c.ic:'❔')+'</div><b>'+(on?esc(c.nm):'???')+'</b>'+(on?'<p>'+esc(c.sub)+'</p>'+(c.html||'<p>'+esc(c.txt)+'</p>'):'<p>Not found yet</p>')+'</div>';}).join('')+
+  el.innerHTML='<div class="wrap"><h2>📖 '+BODY.nm+' Journal · '+journalPct()+'% filled</h2><div class="tabs">'+tabs.map(function(t){var n=all.filter(function(c){return c.t===t[0]&&S.journal[c.t+':'+c.id];}).length,tot=all.filter(function(c){return c.t===t[0];}).length;return '<div class="tab'+(t[0]===jtab?' on':'')+'" data-t="'+t[0]+'">'+t[1]+' '+n+'/'+tot+'</div>';}).join('')+'</div><div class="jgrid">'+
+    all.filter(function(c){return c.t===jtab;}).map(function(c){var on=S.journal[c.t+':'+c.id];return '<div class="jcard'+(on?'':' locked')+'"><div class="ic">'+(on?c.ic:'❔')+'</div><b>'+(on?esc(c.nm):'???')+'</b>'+(on?'<p>'+esc(c.sub)+'</p>'+(c.html||'<p>'+esc(c.txt)+'</p>'):'<p>Not found yet</p>')+'</div>';}).join('')+
     '</div><div class="row"><button class="btn ghost" id="back">◀ Back</button></div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('.tab'),function(t){t.onclick=function(){jtab=t.getAttribute('data-t');journal();};});
   el.querySelector('#back').onclick=leaveJournal;
@@ -1008,8 +1936,14 @@ function journal(){
 }
 
 /* ---------- boot ---------- */
-NIGHT_MYSTERIES.forEach(function(m){MYSTERIES.push(m);});NIGHT_EVENTS.forEach(function(e){EVENTS.push(e);});
-syncUnlocks();title();
+addNightContent();
+if(!BODIES[P.body]||!BODIES[P.body].ready||!isBodyUnlocked(P.body))P.body='kid';
+repairAllBodies();
+setBody(P.body);
+syncUnlocks();
+var bootStamps=awardStamps(true);
+title();
+if(bootStamps.length)toast('🏅 Stamp Book: '+bootStamps.length+' stamp'+(bootStamps.length===1?'':'s')+' earned so far');
 </script>
 </body>
 </html>

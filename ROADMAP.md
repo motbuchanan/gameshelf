@@ -148,8 +148,8 @@ ships or a decision changes. Keep entries short. Status tags:
 ## Apps
 
 ### Bloodstream: body-exploring trail game  **LIVE**
-Path: `bloodstream.html` · Current: **v0.9** (2026-11-12) · shelf **v78** (Old Video Games box, ARCADE_H)
-Oregon Trail / FTL-style single-file game built for Garrett from his own Body Trail Builder answers
+Path: `bloodstream.html` · Current: **v1.1** (2026-12-24) · shelf badge unchanged (Old Video Games box, ARCADE_H)
+Oregon Trail / FTL-style single-file game built for the family's youngest player from his own Body Trail Builder answers
 (ride: Bubble Pod; crew: Oxinator, Fighty, Patchlet; Blood Red palette). Nobody dies.
 What is in it: 12 organs on a node map (Heart hub; Stomach, Bones, Cell Lab open at start; the rest
 unlock by boss), 11 missions (Pizza Night and Apple Snack math, Running Race, Scraped Knee, Sneeze
@@ -160,6 +160,37 @@ cool thermostat @Brain), Journal (3 crew bios, 12 organ facts, 8 germs, 12 vesse
 5-card story intro, travel tutorial (GO badges, arrow, Where-next buttons), math shop that scales
 addition to division. Progress in `bloodstream_v1`; plays to `bloodstream_games` via GN.recordGame
 (GAME_KEYS + achievements NAMES since the Oct 25 repair round).
+- **v1.1 (Dec 24): Life Cycle phase 2.** Grown-Up body (age 40) playable: opens after both full teen
+  bosses. Two new systems, both grown-up only: clogged vessels (`R.clog`, yellow blobs on the map; a
+  clogged vessel costs 1 extra oxygen per plaque layer; Label Reader, Walk It Off and the stairs card
+  scrub a layer; beating the Plaque Pack clears them and later trips start with 2 clogs, not 4) and
+  stress (`R.stress` 0 to 5; at 3 a Tension Headache card can interrupt; Desk Day, walking, Bedtime
+  and beating the Stress Squeeze lower it). 2 bosses (Plaque Pack at the Heart, Pressure Cooker at the
+  Kidneys), 4 mini bosses (Back Knot, Heartburn Hound, Stress Squeeze, Sugar Monster Returns), 5 new
+  missions (Desk Day, Label Reader math, Walk It Off, Water Break, Checkup), 10 event cards, 8
+  mysteries. Quest lines in all three bodies: `QUESTS` (3 per body, 4 ordered steps each), progress in
+  `S.quests`, moved by `questEvent(on,id)` from `markMissionDone()`, `onBossBeaten()` and `travel()`;
+  Quest log from the map and the Menu; story lines appear on the map as a Quest update card; each
+  finished quest pays 5 stars and a stamp. Stamp Book is now 45 (15 per body). Family first name
+  removed from the title line and the Armor Fat card. v1.0 was never uploaded; v1.1 carries a v0.9
+  save straight across.
+- **v1.0 (Dec 24): Life Cycle phase 1.** Plan: bloodstream-plan.md (4 phases, one body per phase).
+  Body engine: content tables live in `BODIES` (kid, teen ready; adult, elder shown as coming);
+  `setBody(id)` points the engine at one. Save key still `bloodstream_v1`, now `sv:2` with one
+  save per body under `P.bodies` (`S` = current body's save); a v0.9 save migrates into
+  `P.bodies.kid` with nothing lost. Bodies open in order after 2 full bosses in the one before
+  (`BOSSES_TO_UNLOCK_NEXT`). Teen body (age 14): burns 1 extra glucose every third trip, late
+  sleep clock (Bedtime locked until the Sleep Thief is beaten), 12 missions (Growth Spurt, Sports
+  Day, Big Breakfast math, Sweat Patrol, Voice Crack + reused ones), 2 bosses (Cramp Crab, Flu
+  Fleet), 2 mini bosses (Pore Clogger, Sleep Thief; mini bosses do not end the trip or count
+  toward opening the next body), 9 event cards, 8 mysteries, new germs. Teen fights reuse the
+  five kid fight mechanics through `fight:` on the boss, with new rules and skins.
+  Stamp Book: 24 stamps (12 kid, 12 teen), `P.stamps`. Menu button on every screen (quit a game,
+  back to map, new trip, change body, stamps, shelf) built in the page; the old `confirm()` is gone
+  because a player got stuck with no exit. Version badge is tappable and checks for a newer build.
+  Kid body fix: Growing Pains card no longer blames bone growth (cause is not known); new mystery card.
+  Rulings: no reproductive content; elder body will be wear and care only.
+- [ ] Next: Phase 3 (v1.2) Elder body + Life Threads. Then guided tours, Then and Now cards, mastery.
 - v0.6 (Oct 25): title fits 320px; plays recorded through gamenight.js.
 - v0.5 (Oct 18): unique boss fights. v0.4: 12 organs, 5 bosses, 4 missions. v0.3: intro + tutorial +
   Fighty swat + Brain board + crew bios. v0.2: shelf wiring. v0.1: core loop.
