@@ -1,7 +1,7 @@
 # Game Shelf: Roadmap
 
 Repo: `motbuchanan/gameshelf` · Live: https://motbuchanan.github.io/gameshelf/
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This file is the single organizing record for the shelf: what each app is,
 what state it's in, what's shipped, and what's next. Update it when a version
@@ -16,6 +16,10 @@ ships or a decision changes. Keep entries short. Status tags:
 
 ## Shelf-wide
 
+- [x] **Dec 23 2026 Clump joins the shelf (shelf v86)**: `clump.html` v1.0, a 3D roll-and-collect game
+  (11 places: five House levels, Yard, Neighborhood, Town, Office, Grocery store, Classroom). Tile in the
+  Old Video Games box (`GAMES` + `ARCADE_H`), `clump.html` in the sw.js precache, `clump_games` in
+  `GAME_KEYS` and in achievements `NAMES`. Its own record lives in `CLUMP-ROADMAP.md`. CACHE gameshelf-v86.
 - [x] **Dec 22 2026 Backups leave logins out (shelf v85)**: Create a backup, the daily
   auto-snapshot and restore now skip Firebase logins (`firebase:...`) and the private
   messenger (`tc....`), which share this address's storage. gamenight.js also cleans both

@@ -38,7 +38,7 @@ var NAMES={
   gin_games:"Gin Rummy", oldmaid_games:"Old Maid", onecardleft_games:"One Card Left!",
   knuckle_games:"Knucklebones", pig_games:"Pig", liarsdice_games:"Liar's Dice",
   craps_games:"Craps", minesweeper_games:"Minesweeper", gemmatch_games:"Gem Match",
-  puff_games:"Puff Collection", bloodstream_games:"Bloodstream"
+  puff_games:"Puff Collection", bloodstream_games:"Bloodstream", clump_games:"Clump"
 };
 
 /* per-game "challenge" ladders: a single higher-is-better metric (score/level/wave).
