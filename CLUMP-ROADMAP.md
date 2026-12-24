@@ -4,10 +4,10 @@ Updated: December 23, 2026
 
 ## State
 
-- Version: v1.0 (Dec 23, 2026). On the Game Shelf, in the Old Video Games box.
+- Version: v1.1 (Dec 23, 2026). On the Game Shelf, in the Old Video Games box.
 - File: clump.html, one self-contained file with three.js packed inside. Lives in the gameshelf repo root.
 - URL: motbuchanan.github.io/gameshelf/clump.html
-- Shelf registrations (shelf v86): tile in `GAMES` and `ARCADE_H` in index.html, `clump.html` in the sw.js precache, `clump_games` in `GAME_KEYS` (gamenight.js) and in `NAMES` (achievements.js).
+- Shelf registrations (shelf v87): tile in `GAMES` and `ARCADE_H` in index.html, `clump.html` in the sw.js precache, `clump_games` in `GAME_KEYS` (gamenight.js) and in `NAMES` (achievements.js).
 
 ## What it is
 
@@ -22,6 +22,7 @@ A 3D roll-and-grow game. You are a dust bunny that starts tiny, sticks to anythi
 
 ## Shipped
 
+- v1.1, Dec 23 2026: the ramp plank tilts the right way (up to the table or bench) in all 7 rooms that have one, and the tail is a small gray tuft.
 - v1.0, Dec 23 2026: ten new places built from one level builder and one furniture library. Explore (shuffled layout, no clock) and Race (fixed layout, clock, bronze, silver and gold medals, no lose screen) for every cleared room. 33 Lost Treasures, three per place. The Book: every kind of thing rolled up with its real size, treasures, 18 badges, 8 looks unlocked by badges. Pets and people walk about and hop out unharmed on the end card. Next button on the end card. Music in its own key, speed and bar order per place; birds outside. Play record written to `clump_games` for the shelf.
 - v0.3, Dec 23 2026: the Living Room rebuilt at true scale, with the Game Shelf rules (Shelf link, full menu, Guide, walk-through, Map, tappable version badge).
 - v0.2.1, Dec 22 2026: fix for getting stuck between things.

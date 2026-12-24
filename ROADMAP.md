@@ -16,6 +16,9 @@ ships or a decision changes. Keep entries short. Status tags:
 
 ## Shelf-wide
 
+- [x] **Dec 23 2026 Clump v1.1 (shelf v87)**: the ramp plank now tilts up to the table (it was drawn
+  backwards in all 7 rooms that have one; the slope you roll on was already right), and the bunny's tail is a
+  small gray tuft, not a white ball. CACHE gameshelf-v87 so installed devices pick up the new clump.html.
 - [x] **Dec 23 2026 Clump joins the shelf (shelf v86)**: `clump.html` v1.0, a 3D roll-and-collect game
   (11 places: five House levels, Yard, Neighborhood, Town, Office, Grocery store, Classroom). Tile in the
   Old Video Games box (`GAMES` + `ARCADE_H`), `clump.html` in the sw.js precache, `clump_games` in
