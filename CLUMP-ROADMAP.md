@@ -1,13 +1,13 @@
 # Clump roadmap
 
-Updated: December 23, 2026
+Updated: December 24, 2026
 
 ## State
 
-- Version: v1.1 (Dec 23, 2026). On the Game Shelf, in the Old Video Games box.
+- Version: v1.2 (Dec 24, 2026). On the Game Shelf, in the Old Video Games box.
 - File: clump.html, one self-contained file with three.js packed inside. Lives in the gameshelf repo root.
 - URL: motbuchanan.github.io/gameshelf/clump.html
-- Shelf registrations (shelf v87): tile in `GAMES` and `ARCADE_H` in index.html, `clump.html` in the sw.js precache, `clump_games` in `GAME_KEYS` (gamenight.js) and in `NAMES` (achievements.js).
+- Shelf registrations (shelf v88): tile in `GAMES` and `ARCADE_H` in index.html, `clump.html` in the sw.js precache, `clump_games` in `GAME_KEYS` (gamenight.js) and in `NAMES` (achievements.js).
 
 ## What it is
 
@@ -22,6 +22,7 @@ A 3D roll-and-grow game. You are a dust bunny that starts tiny, sticks to anythi
 
 ## Shipped
 
+- v1.2, Dec 24 2026: five changes taken from the 2004 Katamari Damacy postmortem and from player comments on other roll-up games. The camera sits further back and higher (more so on an upright phone) so the clump covers about a third of the screen width, widens its lens when walls hold it close, and steps back in one visible move at each size milestone. A thing within a quarter of sticking size wobbles hard and says Almost. Pickups throw sparkles (more during a combo) and sound like what they are made of (soft, wood, paper, food, glass). The end card compares start and finish to everyday things. The first Lost Treasure found in a place unlocks its hat (11 hats), worn from the Book.
 - v1.1, Dec 23 2026: the ramp plank tilts the right way (up to the table or bench) in all 7 rooms that have one, and the tail is a small gray tuft.
 - v1.0, Dec 23 2026: ten new places built from one level builder and one furniture library. Explore (shuffled layout, no clock) and Race (fixed layout, clock, bronze, silver and gold medals, no lose screen) for every cleared room. 33 Lost Treasures, three per place. The Book: every kind of thing rolled up with its real size, treasures, 18 badges, 8 looks unlocked by badges. Pets and people walk about and hop out unharmed on the end card. Next button on the end card. Music in its own key, speed and bar order per place; birds outside. Play record written to `clump_games` for the shelf.
 - v0.3, Dec 23 2026: the Living Room rebuilt at true scale, with the Game Shelf rules (Shelf link, full menu, Guide, walk-through, Map, tappable version badge).

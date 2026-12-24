@@ -1,7 +1,7 @@
 # Game Shelf: Roadmap
 
 Repo: `motbuchanan/gameshelf` · Live: https://motbuchanan.github.io/gameshelf/
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 This file is the single organizing record for the shelf: what each app is,
 what state it's in, what's shipped, and what's next. Update it when a version
@@ -16,6 +16,10 @@ ships or a decision changes. Keep entries short. Status tags:
 
 ## Shelf-wide
 
+- [x] **Dec 24 2026 Clump v1.2 (shelf v88)**: camera sits further back and higher so the clump covers about a
+  third of the screen, and steps back at size milestones; things that are nearly small enough wobble and say
+  Almost; sparkles and sounds by material on pickup; a size comparison on the end card; 11 hats unlocked by
+  treasures. CACHE gameshelf-v88.
 - [x] **Dec 23 2026 Clump v1.1 (shelf v87)**: the ramp plank now tilts up to the table (it was drawn
   backwards in all 7 rooms that have one; the slope you roll on was already right), and the bunny's tail is a
   small gray tuft, not a white ball. CACHE gameshelf-v87 so installed devices pick up the new clump.html.
