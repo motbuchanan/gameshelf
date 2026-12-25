@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="build" content="0.2.0">
+<meta name="build" content="0.3.1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#17181a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Smithereens</title>
+<title>Smash</title>
 <style>
 :root{--haz:#ffb400;--ink:#17181a;--bone:#e9e6df;--red:#e2372b;--panel:rgba(23,24,26,.88)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -30,11 +30,24 @@ button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer}
 .chip.btn:active{background:var(--haz);color:#000}
 #scoreBox{flex-direction:column;align-items:flex-start;gap:0;pointer-events:none}
 #score{font-size:clamp(20px,6vw,32px);line-height:1}
-#combo{font-size:clamp(12px,3.4vw,16px);color:var(--haz);min-height:1.1em}
+#combo{font-size:clamp(12px,3.4vw,16px);color:var(--haz);min-height:1.1em;white-space:nowrap}
 #midBox{pointer-events:none;flex-direction:column;gap:2px;align-items:center;text-align:center}
 #timer{font-size:clamp(20px,6vw,32px);line-height:1}
 #prog{font-size:clamp(11px,3vw,14px);color:#b9b6ae;font-family:system-ui,sans-serif;letter-spacing:0;font-weight:700}
-#rightBtns{display:flex;gap:8px}
+#rightBtns{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#bSlow{min-height:38px;font-size:clamp(13px,3.6vw,17px)}
+#bSlow.on{background:#2aa7d8;color:#041018}
+#rageBar{display:block;width:100%;min-width:64px;height:7px;margin-top:3px;background:#000;border:1px solid #444;border-radius:4px;overflow:hidden}
+#rageBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--haz),var(--red))}
+#rageBar.full i{animation:ragePulse .5s linear infinite alternate}
+@keyframes ragePulse{from{filter:brightness(1)}to{filter:brightness(1.9)}}
+#bRage{right:118px;bottom:84px;width:64px;height:64px;font-size:15px;display:none;background:var(--red);color:#fff;border-color:var(--haz);animation:ragePulse .5s linear infinite alternate}
+body.rage #bRage{display:flex}
+#rageHint{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;pointer-events:none;display:none;
+ font-size:16px;color:#fff;background:var(--red);border:2px solid #000;border-radius:8px;padding:4px 10px;white-space:nowrap}
+body.rage.playing:not(.touch) #rageHint{display:block}
+#slowFx{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 90px 30px rgba(42,167,216,.55)}
+body.slowmo.playing #slowFx{opacity:1}
 #cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:4}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;opacity:.85;box-shadow:0 0 2px #000}
 #cross:before{left:10px;top:3px;width:2px;height:16px}
@@ -80,7 +93,7 @@ body.touch.playing #moveHint{display:flex}
  box-shadow:0 10px 40px #000a;touch-action:pan-y}
 .tape{height:18px;background:repeating-linear-gradient(135deg,var(--haz) 0 16px,#111 16px 32px);border-bottom:3px solid #000}
 .card .in{padding:14px 16px 16px}
-h1{margin:0;font-size:clamp(26px,9.4vw,72px);letter-spacing:.02em;line-height:.9;font-weight:400;color:#fff;text-shadow:3px 3px 0 var(--red)}
+h1{margin:0;font-size:clamp(44px,17vw,96px);letter-spacing:.04em;line-height:.9;font-weight:400;color:#fff;text-shadow:3px 3px 0 var(--red)}
 h2{margin:0 0 8px;font-size:clamp(24px,7vw,36px);font-weight:400}
 .sub{font:600 14px/1.35 system-ui,sans-serif;letter-spacing:0;color:#c9c6be;margin:6px 0 12px}
 .lbl{font-size:13px;color:var(--haz);margin:12px 0 6px}
@@ -96,7 +109,7 @@ h2{margin:0 0 8px;font-size:clamp(24px,7vw,36px);font-weight:400}
 .b2.sel2{background:var(--haz);color:#111}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
 #ovInfo .card{background:#17181a}
-body.touch #toolName{bottom:auto;top:calc(84px + env(safe-area-inset-top))}
+body.touch #toolName{bottom:auto;top:calc(100px + env(safe-area-inset-top))}
 #prog{white-space:nowrap}
 #badge,#badge2{border:2px solid #000;border-radius:999px;background:#111;color:var(--haz);padding:8px 12px;font-size:13px;min-height:44px}
 .how{font:600 13px/1.45 system-ui,sans-serif;letter-spacing:0;color:#d6d3cb;margin:0;padding-left:18px}
@@ -122,10 +135,11 @@ body.touch #toolName{bottom:auto;top:calc(84px + env(safe-area-inset-top))}
  opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #toast.show{opacity:1}
 #boot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#17181a;font-size:22px;text-align:center;padding:20px}
-body:not(.playing) #cross,body:not(.playing) #charge,body:not(.playing) #aimName,body:not(.playing) #toolName,body:not(.playing) #pad,body:not(.playing) #hudTop{display:none}
+body:not(.playing) #rageHint,body:not(.playing) #cross,body:not(.playing) #charge,body:not(.playing) #aimName,body:not(.playing) #toolName,body:not(.playing) #pad,body:not(.playing) #hudTop{display:none}
 @media (max-height:430px){#bSmash{width:88px;height:88px}#pad{height:150px}#bTool{bottom:96px}.card .in{padding:8px 12px 10px}h1{font-size:38px}.sub{margin:4px 0 6px}.go{min-height:48px;margin-top:8px}.opt{min-height:40px}.opt small{display:none}.lbl{margin:5px 0 3px}#ovMenu .sub{display:none}#ovMenu .b2{flex:1 1 17%;min-height:42px;font-size:12px;padding:4px}#ovMenu .foot{margin-top:4px}#ovMenu .foot .sub{display:none!important}#ovMenu .tape{display:none}#ovMenu h1{font-size:28px}#ovMenu .in{padding:6px 12px 6px}#ovMenu .go{min-height:44px;margin-top:6px}#ovMenu .lbl{margin:3px 0 2px;font-size:11px}#ovMenu .foot{justify-content:flex-end}#ovMenu .foot .sub{display:block}.tape{height:10px}}
 @media (max-height:430px){.card .b2{min-height:40px;flex:1 1 30%;font-size:14px}.stars{font-size:26px;line-height:1}.stat{padding:2px 0;font-size:13px}h2{font-size:22px;margin-bottom:4px}}
-@media (max-width:359px){h1{font-size:29px}#ovMenu p.sub{display:none}.opt{min-height:46px;min-width:86px}.opt small{display:none}.lbl{margin:8px 0 4px}.go{min-height:50px;margin-top:10px}.b2{min-height:44px}}
+@media (max-width:359px){h1{font-size:48px}#ovMenu p.sub{display:none}.opt{min-height:46px;min-width:86px}.opt small{display:none}.lbl{margin:8px 0 4px}.go{min-height:50px;margin-top:10px}.b2{min-height:44px}}
+@media (max-width:379px){#hudTop{gap:5px;padding-left:6px;padding-right:6px}#hudTop>div{gap:5px!important}#hudTop .chip{padding:5px 6px;font-size:13px;gap:4px}#score,#timer{font-size:19px}#combo{font-size:10px;white-space:nowrap}#prog{font-size:10px}#rageBar{min-width:40px}}
 @media (prefers-reduced-motion:reduce){.pop{animation-duration:.5s}}
 </style>
 </head>
@@ -138,22 +152,25 @@ body:not(.playing) #cross,body:not(.playing) #charge,body:not(.playing) #aimName
 <div id="hudTop" class="hud">
   <div style="display:flex;gap:8px">
     <button class="chip btn" id="bMenu" aria-label="Menu">MENU</button>
-    <div class="chip" id="scoreBox"><span id="score">0</span><span id="combo"></span></div>
+    <div class="chip" id="scoreBox"><span id="score">0</span><span id="combo"></span><span id="rageBar" aria-label="Rage meter"><i></i></span></div>
   </div>
   <div class="chip" id="midBox"><span id="timer"></span><span id="prog"></span></div>
-  <div id="rightBtns"><button class="chip btn" id="bReplay">REPLAY</button></div>
+  <div id="rightBtns"><button class="chip btn" id="bReplay">REPLAY</button><button class="chip btn" id="bSlow">SLOW</button></div>
 </div>
 <div id="toolName"></div>
+<div id="rageHint">RAGE READY: press G</div>
+<div id="slowFx"></div>
 <div id="moveHint">drag here to walk</div>
 <div id="stick"><i></i></div>
 <div id="pad">
   <div class="tb" id="bTool">SWAP<br>TOOL</div>
+  <div class="tb" id="bRage">RAGE</div>
   <div class="tb" id="bGrab">GRAB</div>
   <div class="tb" id="bSmash">SMASH</div>
 </div>
 
 <div class="ov" id="ovMenu"><div class="card"><div class="tape"></div><div class="in">
-  <h1>SMITHEREENS</h1>
+  <h1>SMASH</h1>
   <p class="sub">Pick a room. Pick up a bat. Break all of it, then watch it back in slow motion.</p>
   <div class="lbl">ROOM</div><div class="row" id="roomRow"></div>
   <div class="lbl">MODE</div><div class="row" id="modeRow"></div>
@@ -222,7 +239,7 @@ import * as CANNON from "./cannon-es.min.js";
 
 /* ============ basics ============ */
 const BUILD = document.querySelector("meta[name=build]").content,
-  BUILD_DATE = "Dec 23 2026";
+  BUILD_DATE = "Dec 24 2026";
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t;
@@ -683,32 +700,37 @@ function wallTex(base, band, text) {
     }
   });
 }
-const crackTex = cvs(256, 256, (g, w, h) => {
-  g.clearRect(0, 0, w, h);
-  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 60);
-  gr.addColorStop(0, "rgba(10,10,10,.85)");
-  gr.addColorStop(1, "rgba(10,10,10,0)");
-  g.fillStyle = gr;
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = "rgba(8,8,8,.9)";
-  for (let i = 0; i < 11; i++) {
-    let a = (i / 11) * 6.283 + rr(-0.2, 0.2),
-      x = 128,
-      y = 128;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(x, y);
-    const n = (3 + R() * 4) | 0;
-    for (let k = 0; k < n; k++) {
-      a += rr(-0.5, 0.5);
-      const d = rr(10, 30);
-      x += Math.cos(a) * d;
-      y += Math.sin(a) * d;
-      g.lineTo(x, y);
+/* a starburst of jagged lines; rgb picks dark cracks or light cracks */
+function crackTexture(rgb) {
+  return cvs(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const glow = g.createRadialGradient(128, 128, 0, 128, 128, 60);
+    glow.addColorStop(0, "rgba(" + rgb + ",.8)");
+    glow.addColorStop(1, "rgba(" + rgb + ",0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(" + rgb + ",.92)";
+    for (let i = 0; i < 11; i++) {
+      let angle = (i / 11) * 6.283 + rr(-0.2, 0.2),
+        x = 128,
+        y = 128;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x, y);
+      const bends = (3 + R() * 4) | 0;
+      for (let k = 0; k < bends; k++) {
+        angle += rr(-0.5, 0.5);
+        const step = rr(10, 30);
+        x += Math.cos(angle) * step;
+        y += Math.sin(angle) * step;
+        g.lineTo(x, y);
+      }
+      g.stroke();
     }
-    g.stroke();
-  }
-});
+  });
+}
+const crackTex = crackTexture("10,10,10");
+const crackTexLight = crackTexture("240,246,250");
 const barsTex = cvs(256, 144, (g, w, h) => {
   const c = ["#d9d9d9", "#d9d927", "#27d9d9", "#27d927", "#d927d9", "#d92727", "#2727d9"];
   c.forEach((k, i) => {
@@ -975,7 +997,7 @@ const MATS = {
 };
 const matCache = {};
 function getMat(m, c, x) {
-  const key = m + c + (x ? JSON.stringify([x.e, x.map, x.mirror, x.op]) : "");
+  const key = m + c + (x ? JSON.stringify([x.e, x.map, x.mirror, x.op, x.inner]) : "");
   if (matCache[key]) return matCache[key];
   let mt;
   const tex =
@@ -1020,7 +1042,66 @@ function getMat(m, c, x) {
       color: c,
       roughness: m === "ceramic" ? 0.3 : m === "leaf" ? 0.8 : m === "paper" ? 0.9 : 0.6,
     });
+  if (x && x.inner != null) addInnerColor(mt, x.inner);
   return (matCache[key] = mt);
+}
+/* Teach a material to paint freshly broken faces a second color.
+   Each fragment's geometry marks its broken faces with aInner = 1. */
+function addInnerColor(mat, hex) {
+  const inner = new THREE.Color(hex);
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uInner = { value: inner };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aInner;\nvarying float vInner;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvInner = aInner;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uInner;\nvarying float vInner;")
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uInner, step(0.5, vInner));",
+      );
+  };
+  mat.customProgramCacheKey = () => "inner";
+}
+const INNER_COLOR = { wood: 0xe8cf9f, ceramic: 0xfbfaf5, stone: 0xcfcfc8, leaf: 0xa9d98c, paper: 0xfffdf5 };
+const ALL_OUTER = [true, true, true, true, true, true];
+/* what a part looks like inside; null means it has no separate inside (glass, metal) */
+function innerColorOf(part) {
+  if (part.m === "glass" || part.m === "metal") return null;
+  if (part.x && part.x.fc != null) return part.x.fc;
+  if (INNER_COLOR[part.m] != null) return INNER_COLOR[part.m];
+  return new THREE.Color(part.c).lerp(new THREE.Color(0xd8d8d8), 0.45).getHex();
+}
+/* which of a new piece's six faces (+x -x +y -y +z -z) are still the item's original surface */
+function outerFaces(piece, parentHalf, parentOuter) {
+  const flags = [];
+  for (let axis = 0; axis < 3; axis++) {
+    flags.push(parentOuter[axis * 2] && piece.c[axis] + piece.h[axis] > parentHalf[axis] - 1e-4);
+    flags.push(parentOuter[axis * 2 + 1] && piece.c[axis] - piece.h[axis] < -parentHalf[axis] + 1e-4);
+  }
+  return flags;
+}
+const fragGeoCache = {};
+/* a shard shape whose broken faces are marked; shared by every fragment with the same faces */
+function fragmentGeometry(variant, outer) {
+  let mask = 0;
+  for (let face = 0; face < 6; face++) if (!outer[face]) mask |= 1 << face;
+  const key = variant * 64 + mask;
+  if (fragGeoCache[key]) return fragGeoCache[key];
+  const base = GEO.shard[variant];
+  const geo = new THREE.BufferGeometry();
+  for (const name of ["position", "normal", "uv"]) geo.setAttribute(name, base.attributes[name]);
+  const marks = new Float32Array(36);
+  for (let v = 0; v < 36; v++) marks[v] = (mask >> Math.floor(v / 6)) & 1;
+  geo.setAttribute("aInner", new THREE.BufferAttribute(marks, 1));
+  geo.boundingSphere = base.boundingSphere || (base.computeBoundingSphere(), base.boundingSphere);
+  return (fragGeoCache[key] = geo);
+}
+function fragmentMesh(part) {
+  const variant = (R() * 6) | 0;
+  const inner = innerColorOf(part);
+  if (inner == null) return new THREE.Mesh(GEO.shard[variant], getMat(part.m, part.c, null));
+  return new THREE.Mesh(fragmentGeometry(variant, part.of || ALL_OUTER), getMat(part.m, part.c, { inner }));
 }
 const POST = [
   posterTex("#101010", "#fff", "SYNERGY", "IT MEANS WHATEVER YOU NEED"),
@@ -1337,19 +1418,20 @@ const pMat = new THREE.ShaderMaterial({
   uniforms: { uT: { value: 0 }, uS: { value: 400 } },
   transparent: true,
   depthWrite: false,
-  vertexShader: `attribute vec3 aVel;attribute vec3 aInfo;attribute vec3 aCol;uniform float uT;uniform float uS;varying vec3 vC;varying float vA;
-   void main(){float tau=uT-aInfo.x;float life=aInfo.y;float G=9.0;
+  vertexShader: `attribute vec3 aVel;attribute vec3 aInfo;attribute vec3 aCol;uniform float uT;uniform float uS;varying vec3 vC;varying float vA;varying float vD;
+   void main(){float tau=uT-aInfo.x;float dusty=step(aInfo.y,0.0);float life=abs(aInfo.y);float G=mix(9.0,0.5,dusty);
     float tl=(aVel.y+sqrt(max(aVel.y*aVel.y+2.0*G*max(position.y-0.02,0.0),0.0)))/G;float tc=min(tau,tl);
     vec3 p=position+aVel*tc;p.y+=-0.5*G*tc*tc;
     vA=(tau<0.0||tau>life)?0.0:(1.0-smoothstep(life*0.6,life,tau));vC=aCol;
-    vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=vA>0.0?aInfo.z*uS/max(-mv.z,0.1):0.0;}`,
-  fragmentShader: `varying vec3 vC;varying float vA;void main(){if(vA<=0.01)discard;vec2 c=gl_PointCoord-0.5;if(dot(c,c)>0.25)discard;gl_FragColor=vec4(vC,vA);}`,
+    vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=vA>0.0?aInfo.z*(1.0+dusty*tau*2.5)*uS/max(-mv.z,0.1):0.0;vA*=mix(1.0,0.38,dusty);vD=dusty;}`,
+  fragmentShader: `varying vec3 vC;varying float vA;varying float vD;void main(){if(vA<=0.01)discard;vec2 c=gl_PointCoord-0.5;float r2=dot(c,c);if(r2>0.25)discard;gl_FragColor=vec4(vC,vA*mix(1.0,1.0-smoothstep(0.0,0.25,r2),vD));}`,
 });
 const pPts = new THREE.Points(pGeo, pMat);
 pPts.frustumCulled = false;
 scene.add(pPts);
 const _col = new THREE.Color();
-function burst(x, y, z, n, color, speed, size, life, dir) {
+/* dust=true makes slow, soft, growing puffs instead of falling specks */
+function burst(x, y, z, n, color, speed, size, life, dir, dust) {
   for (let i = 0; i < n; i++) {
     const k = pHead * 3;
     pHead = (pHead + 1) % PN;
@@ -1361,10 +1443,10 @@ function burst(x, y, z, n, color, speed, size, life, dir) {
     pO[k + 1] = Math.max(0.03, y + rr(-0.03, 0.03));
     pO[k + 2] = z + rr(-0.03, 0.03);
     pV[k] = Math.cos(a) * s * sp + (dir ? dir.x * speed * 0.6 : 0);
-    pV[k + 1] = Math.abs(u) * sp * 0.9 + 1 + (dir ? dir.y * speed * 0.4 : 0);
+    pV[k + 1] = Math.abs(u) * sp * 0.9 + (dust ? 0.25 : 1) + (dir ? dir.y * speed * 0.4 : 0);
     pV[k + 2] = Math.sin(a) * s * sp + (dir ? dir.z * speed * 0.6 : 0);
     pA[k] = T;
-    pA[k + 1] = life * (0.6 + R() * 0.8);
+    pA[k + 1] = life * (0.6 + R() * 0.8) * (dust ? -1 : 1);
     pA[k + 2] = size * (0.5 + R());
     _col.set(color).offsetHSL(0, 0, rr(-0.08, 0.08));
     pC[k] = _col.r;
@@ -1412,8 +1494,7 @@ function recenter(parts) {
   return { parts: out, base: -minY, vol: V };
 }
 function partMesh(p, frag) {
-  const geo = frag ? GEO.shard[(R() * 6) | 0] : GEO[p.g] || GEO.box;
-  const m = new THREE.Mesh(geo, getMat(p.m, p.c, frag ? null : p.x));
+  const m = frag ? fragmentMesh(p) : new THREE.Mesh(GEO[p.g] || GEO.box, getMat(p.m, p.c, p.x));
   m.scale.set(p.h[0], p.h[1], p.h[2]);
   const big = Math.max(p.h[0], p.h[1], p.h[2]) > 0.05;
   m.castShadow = big && p.m !== "glass";
@@ -1502,6 +1583,11 @@ function makeEnt(o) {
     born: T,
     splash: o.splash || 0,
     splashC: o.splashC || 0x6fc3f2,
+    maxHp: o.maxHp || o.hp,
+    loose: !!o.loose,
+    sparks: !!o.sparks,
+    cracks: 0,
+    sink: 0,
   };
   body.ent = e;
   body.addEventListener("collide", (ev) => onCollide(e, ev));
@@ -1601,40 +1687,275 @@ function damage(e, dmg, pt, dir, src, power) {
     breakEnt(e, pt, dir, power || dmg, src, -e.hp);
     return true;
   }
-  burst(pt.x, pt.y, pt.z, 4, MATS[e.mat].pc, 1.5, 0.03, 0.5);
+  showDamage(e, dmg, pt, dir);
   return false;
 }
-function splitBox(h, n, mat) {
-  let bx = [{ c: [0, 0, 0], h: [h[0], h[1], h[2]] }];
-  let guard = 0;
-  while (bx.length < n && guard++ < 60) {
-    let bi = 0,
-      bv = 0;
-    bx.forEach((b, i) => {
-      const v = b.h[0] * b.h[1] * b.h[2];
-      if (v > bv) {
-        bv = v;
-        bi = i;
-      }
-    });
-    const b = bx[bi];
-    const ord = [0, 1, 2].sort((i, j) => b.h[j] - b.h[i]);
-    let ax = ord[0];
-    if (mat === "wood" && R() < 0.6 && b.h[ord[1]] > 0.02) ax = ord[1];
-    if (b.h[ax] < 0.012) break;
-    const f = 0.3 + R() * 0.4,
-      full = b.h[ax] * 2,
-      a = full * f,
-      lo = b.c[ax] - b.h[ax];
-    const b1 = { c: [...b.c], h: [...b.h] },
-      b2 = { c: [...b.c], h: [...b.h] };
-    b1.h[ax] = a / 2;
-    b1.c[ax] = lo + a / 2;
-    b2.h[ax] = (full - a) / 2;
-    b2.c[ax] = lo + a + (full - a) / 2;
-    bx.splice(bi, 1, b1, b2);
+/* the item survived the hit: show it is hurt */
+function showDamage(e, dmg, pt, dir) {
+  burst(pt.x, pt.y, pt.z, 4, MATS[e.mat].pc, 1.5, 0.03, 0.5);
+  if (e.sparks) burst(pt.x, pt.y, pt.z, 10, 0xffe27a, 3.5, 0.022, 0.35);
+  if (canLoseAPart(e, dmg)) knockPartLoose(e, pt, dir);
+  else addCrack(e, pt);
+}
+function canLoseAPart(e, dmg) {
+  return e.loose && e.parts.length > 2 && dmg >= e.maxHp * 0.3;
+}
+/* turn a point in the room into the item's own coordinates */
+function worldToBody(body, pt) {
+  const q = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+  return new THREE.Vector3(
+    pt.x - body.position.x,
+    pt.y - body.position.y,
+    pt.z - body.position.z,
+  ).applyQuaternion(q.invert());
+}
+function distanceToPart(part, local) {
+  const dx = Math.max(0, Math.abs(local.x - part.p[0]) - part.h[0]);
+  const dy = Math.max(0, Math.abs(local.y - part.p[1]) - part.h[1]);
+  const dz = Math.max(0, Math.abs(local.z - part.p[2]) - part.h[2]);
+  return Math.hypot(dx, dy, dz);
+}
+function nearestPartIndex(parts, local) {
+  let best = 0,
+    bestDist = Infinity;
+  parts.forEach((part, i) => {
+    const d = distanceToPart(part, local);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  return best;
+}
+/* cracks drawn on damaged items; each remembers when it appeared so replays show it at the right time */
+let cracks = [];
+const crackDarkMat = new THREE.MeshBasicMaterial({
+  map: crackTex,
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -4,
+});
+const crackLightMat = new THREE.MeshBasicMaterial({
+  map: crackTexLight,
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -4,
+});
+const crackPlane = new THREE.PlaneGeometry(1, 1);
+function crackMaterialFor(part) {
+  const c = new THREE.Color(part.c);
+  const isDark = c.r + c.g + c.b < 0.5;
+  return part.m === "glass" || isDark ? crackLightMat : crackDarkMat;
+}
+/* stick a crack on the face of the part that got hit */
+function addCrack(e, pt) {
+  if (!quality.fancy || e.cracks >= 3) return;
+  const local = worldToBody(e.body, pt);
+  const part = e.parts[nearestPartIndex(e.parts, local)];
+  if (part.g !== "box") return;
+  if (e.parts.length === 1 && e.mesh.geometry !== GEO.box)
+    return; /* fragments are lumpy: a flat crack would float */
+  const rel = [local.x - part.p[0], local.y - part.p[1], local.z - part.p[2]];
+  let axis = 0;
+  for (let i = 1; i < 3; i++) if (Math.abs(rel[i]) / part.h[i] > Math.abs(rel[axis]) / part.h[axis]) axis = i;
+  const side = rel[axis] >= 0 ? 1 : -1;
+  const across = axis === 0 ? 2 : 0; /* the face's sideways direction */
+  const up = axis === 1 ? 2 : 1; /* the face's up direction */
+  const size = clamp(Math.min(part.h[across], part.h[up]) * 1.7, 0.07, 0.4);
+  const spot = [0, 0, 0];
+  spot[across] = clamp(
+    rel[across],
+    -Math.max(0, part.h[across] - size / 2),
+    Math.max(0, part.h[across] - size / 2),
+  );
+  spot[up] = clamp(rel[up], -Math.max(0, part.h[up] - size / 2), Math.max(0, part.h[up] - size / 2));
+  spot[axis] = side * (part.h[axis] + 0.004);
+  const crack = new THREE.Mesh(crackPlane, crackMaterialFor(part));
+  if (axis === 0) crack.rotation.y = (side * Math.PI) / 2;
+  else if (axis === 1) crack.rotation.x = (-side * Math.PI) / 2;
+  else if (side < 0) crack.rotation.y = Math.PI;
+  if (e.parts.length === 1) {
+    /* a one-part item's mesh is stretched to its size, so work in its -1..1 box */
+    crack.position.set(spot[0] / part.h[0], spot[1] / part.h[1], spot[2] / part.h[2]);
+    crack.scale.set(size / part.h[across], size / part.h[up], 1);
+  } else {
+    crack.position.set(part.p[0] + spot[0], part.p[1] + spot[1], part.p[2] + spot[2]);
+    crack.scale.set(size, size, 1);
   }
-  return bx;
+  e.mesh.add(crack);
+  e.cracks++;
+  cracks.push({ o: crack, born: T });
+  if (cracks.length > 240) cracks.shift();
+}
+function wakeNeighbors(pt, radius) {
+  for (const o of ents) {
+    if (o.body.sleepState !== 2) continue;
+    const dx = o.body.position.x - pt.x,
+      dy = o.body.position.y - pt.y,
+      dz = o.body.position.z - pt.z;
+    if (dx * dx + dy * dy + dz * dz < radius * radius) o.body.wakeUp();
+  }
+}
+function partsTouch(a, b) {
+  for (let i = 0; i < 3; i++) if (Math.abs(a.p[i] - b.p[i]) > a.h[i] + b.h[i] + 0.012) return false;
+  return true;
+}
+/* true when every part can be reached from the first by stepping between touching parts */
+function partsHoldTogether(parts) {
+  const reached = [parts[0]];
+  for (let i = 0; i < reached.length; i++)
+    for (const other of parts)
+      if (!reached.includes(other) && partsTouch(reached[i], other)) reached.push(other);
+  return reached.length === parts.length;
+}
+/* the nearest part to the hit that can come off without leaving the rest floating; -1 if none can */
+function pickLoosePart(parts, local) {
+  const byDistance = parts
+    .map((_, i) => i)
+    .sort((a, b) => distanceToPart(parts[a], local) - distanceToPart(parts[b], local));
+  for (const i of byDistance) if (partsHoldTogether(parts.filter((_, k) => k !== i))) return i;
+  return -1;
+}
+/* A hurt piece of furniture loses the part nearest the hit (a chair leg, a drawer).
+   The rest stays one item, so it sags or tips instead of exploding all at once. */
+function knockPartLoose(e, pt, dir) {
+  const body = e.body;
+  const local = worldToBody(body, pt);
+  const looseIndex = pickLoosePart(e.parts, local);
+  if (looseIndex < 0) {
+    addCrack(e, pt);
+    return null;
+  }
+  const loosePart = e.parts[looseIndex];
+  const rest = e.parts.filter((_, i) => i !== looseIndex);
+  const q = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+  const toWorld = (p) =>
+    new THREE.Vector3(p[0], p[1], p[2])
+      .applyQuaternion(q)
+      .add(new THREE.Vector3(body.position.x, body.position.y, body.position.z));
+  const volumeOf = (p) => p.h[0] * p.h[1] * p.h[2];
+  const totalVolume = e.parts.reduce((sum, p) => sum + volumeOf(p), 0);
+  const restVolume = totalVolume - volumeOf(loosePart);
+  /* the remaining parts balance around a new center */
+  const center = [0, 0, 0];
+  for (const p of rest) for (let i = 0; i < 3; i++) center[i] += (p.p[i] * volumeOf(p)) / restVolume;
+  const restParts = rest.map((p) => ({
+    ...p,
+    p: [p.p[0] - center[0], p.p[1] - center[1], p.p[2] - center[2]],
+  }));
+  const restPos = toWorld(center);
+  const loosePos = toWorld(loosePart.p);
+  const remaining = makeEnt({
+    parts: restParts,
+    pos: new CANNON.Vec3(restPos.x, restPos.y, restPos.z),
+    quat: body.quaternion,
+    vel: body.velocity,
+    ang: body.angularVelocity,
+    mass: (e.mass * restVolume) / totalVolume,
+    hp: e.hp,
+    maxHp: e.maxHp,
+    gen: 0,
+    value: e.value,
+    name: e.name,
+    thr: e.thr,
+    splash: e.splash,
+    splashC: e.splashC,
+    loose: true,
+    sparks: e.sparks,
+  });
+  remaining.immune = T + 0.2;
+  remaining.thrown = e.thrown;
+  const partHalf = Math.max(loosePart.h[0], loosePart.h[1], loosePart.h[2]);
+  const chunk = makeEnt({
+    parts: [{ ...loosePart, p: [0, 0, 0] }],
+    pos: new CANNON.Vec3(loosePos.x, loosePos.y, loosePos.z),
+    quat: body.quaternion,
+    vel: new CANNON.Vec3(
+      body.velocity.x + dir.x * 2.5,
+      body.velocity.y + dir.y * 2.5 + 1,
+      body.velocity.z + dir.z * 2.5,
+    ),
+    ang: new CANNON.Vec3(rr(-4, 4), rr(-4, 4), rr(-4, 4)),
+    mass: Math.max(0.04, (e.mass * volumeOf(loosePart)) / totalVolume),
+    hp: loosePart.m === "metal" ? 1e9 : MATS[loosePart.m].hp * clamp(partHalf * 4, 0.4, 2.6),
+    final: loosePart.m === "metal",
+    gen: 1,
+    mat: loosePart.m,
+  });
+  chunk.immune = T + 0.2;
+  removeEnt(e);
+  wakeNeighbors(pt, 1.8);
+  play(MATS[loosePart.m].snd, 0.55, pt.x, pt.y, pt.z);
+  burst(pt.x, pt.y, pt.z, 8, MATS[loosePart.m].pc, 2, 0.035, 0.7, dir);
+  return remaining;
+}
+/* Cut a box into n smaller boxes. With a hit point, the cuts crowd around it:
+   small pieces at the impact, big pieces far away. */
+function splitBox(h, n, mat, hit) {
+  const boxes = [{ c: [0, 0, 0], h: [h[0], h[1], h[2]] }];
+  let guard = 0;
+  while (boxes.length < n && guard++ < 60) {
+    const i = pickBoxToCut(boxes, hit);
+    const halves = cutBox(boxes[i], mat, hit);
+    if (!halves) break;
+    boxes.splice(i, 1, halves[0], halves[1]);
+  }
+  return boxes;
+}
+function distanceToBox(box, pt) {
+  const dx = Math.max(0, Math.abs(pt[0] - box.c[0]) - box.h[0]);
+  const dy = Math.max(0, Math.abs(pt[1] - box.c[1]) - box.h[1]);
+  const dz = Math.max(0, Math.abs(pt[2] - box.c[2]) - box.h[2]);
+  return Math.hypot(dx, dy, dz);
+}
+/* the biggest box goes next, but boxes near the hit count as bigger */
+function pickBoxToCut(boxes, hit) {
+  let best = 0,
+    bestScore = -1;
+  boxes.forEach((box, i) => {
+    let score = box.h[0] * box.h[1] * box.h[2];
+    if (hit) {
+      const d = distanceToBox(box, hit);
+      score /= 1 + d * d * 90;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}
+/* long way across by default; wood often splits along the grain into splinters */
+function pickCutAxis(box, mat) {
+  const order = [0, 1, 2].sort((i, j) => box.h[j] - box.h[i]);
+  if (mat === "wood" && R() < 0.6 && box.h[order[1]] > 0.02) return order[1];
+  return order[0];
+}
+function cutBox(box, mat, hit) {
+  const axis = pickCutAxis(box, mat);
+  if (box.h[axis] < 0.012) return null;
+  const full = box.h[axis] * 2;
+  const low = box.c[axis] - box.h[axis];
+  let fraction = 0.3 + R() * 0.4;
+  if (hit && distanceToBox(box, hit) < 0.02) {
+    /* the hit is inside this box: cut right beside it */
+    fraction = clamp((hit[axis] - low) / full + rr(-0.12, 0.12), 0.2, 0.8);
+  }
+  const first = { c: [...box.c], h: [...box.h] },
+    second = { c: [...box.c], h: [...box.h] };
+  first.h[axis] = (full * fraction) / 2;
+  first.c[axis] = low + first.h[axis];
+  second.h[axis] = (full * (1 - fraction)) / 2;
+  second.c[axis] = low + full * fraction + second.h[axis];
+  return [first, second];
+}
+const DUSTY = { wood: 0xc9b089, ceramic: 0xe6e2d8, stone: 0xb5b5ae, plastic: 0xa8a8a8, paper: 0xece8dc };
+/* a soft cloud that hangs in the air where something broke */
+function dustPuff(pt, mat, amount) {
+  if (DUSTY[mat] == null) return;
+  burst(pt.x, pt.y, pt.z, amount, DUSTY[mat], 0.9, 0.13, 1.5, null, true);
 }
 const _p3 = new THREE.Vector3(),
   _q3 = new THREE.Quaternion(),
@@ -1664,13 +1985,15 @@ function breakEnt(e, pt, dir, power, src, over) {
     const dl = out.length();
     if (dl > 0.001) out.multiplyScalar(1 / dl);
     else out.set(rr(-1, 1), 1, rr(-1, 1)).normalize();
-    const kk = (kick * (frag ? rr(0.35, 1) : 0.45)) / (1 + dl * 1.5);
+    const mh = Math.max(h[0], h[1], h[2]);
+    /* big pieces are heavy: they tumble nearby instead of flying across the room */
+    const heft = frag ? clamp(0.1 / Math.max(mh, 0.03), 0.4, 1) : 1;
+    const kk = (kick * heft * (frag ? rr(0.35, 1) : 0.45)) / (1 + dl * 1.5);
     const vel = new CANNON.Vec3(
       bv.x + dir.x * kk + out.x * kk * 0.7,
       bv.y + dir.y * kk + out.y * kk * 0.7 + rr(0, kk * 0.35),
       bv.z + dir.z * kk + out.z * kk * 0.7,
     );
-    const mh = Math.max(h[0], h[1], h[2]);
     const m = MATS[part.m];
     const final = part.m === "metal" || (frag && (mh < 0.085 || e.gen >= 2));
     return makeEnt({
@@ -1679,7 +2002,7 @@ function breakEnt(e, pt, dir, power, src, over) {
           ...part,
           p: [0, 0, 0],
           h,
-          c: frag && part.x && part.x.fc != null && R() < 0.75 ? part.x.fc : part.c,
+          c: part.c,
           g: frag ? "box" : part.g,
         },
       ],
@@ -1713,13 +2036,18 @@ function breakEnt(e, pt, dir, power, src, over) {
     const part = e.parts[0];
     const mh = e.maxH;
     const n = Math.round(lerp(M.frag[0], M.frag[1], clamp(mh / 0.3, 0, 1)) * (e.gen >= 1 ? 0.6 : 1));
-    const boxes = splitBox(part.h, Math.max(2, n), part.m);
+    const hitLocal = worldToBody(b, pt);
+    const hit = [hitLocal.x - part.p[0], hitLocal.y - part.p[1], hitLocal.z - part.p[2]];
+    const boxes = splitBox(part.h, Math.max(2, n + 2), part.m, hit);
+    const parentOuter = part.of || ALL_OUTER;
     const live = ents.length;
     for (const bx of boxes) {
       const sm = Math.max(bx.h[0], bx.h[1], bx.h[2]);
       if (sm < 0.014 || (live > quality.maxBodies && sm < 0.05)) continue;
-      spawn(part, bx.c, bx.h, true, (bx.h[0] * bx.h[1] * bx.h[2]) / vol);
+      const piece = { ...part, of: outerFaces(bx, part.h, parentOuter) };
+      spawn(piece, bx.c, bx.h, true, (bx.h[0] * bx.h[1] * bx.h[2]) / vol);
     }
+    dustPuff(pt, part.m, Math.round(clamp(mh * 40, 4, 12)));
   }
   const pn = Math.round(M.pn * clamp(e.maxH / 0.15, 0.4, 1.6));
   burst(
@@ -1739,16 +2067,35 @@ function breakEnt(e, pt, dir, power, src, over) {
   play(M.snd, clamp(0.35 + e.maxH * 2 + power / 60, 0.2, 1), pt.x, pt.y, pt.z);
   cullDebris();
 }
+/* Too many pieces slow the phone down. The oldest small rubble sinks into the floor. */
 function cullDebris() {
-  let over = ents.length - quality.maxBodies;
-  if (over <= 0) return;
+  let sinking = 0;
+  for (const e of ents) if (e.sink > 0) sinking++;
+  let over = ents.length - sinking - quality.maxBodies;
   for (let i = 0; i < ents.length && over > 0; i++) {
     const e = ents[i];
-    if (e.final && !e.held && e.maxH < 0.1) {
-      removeEnt(e);
-      i--;
+    if (e.final && !e.held && e.maxH < 0.1 && !(e.sink > 0)) {
+      startSinking(e);
       over--;
     }
+  }
+}
+const SINK_SECONDS = 1.2;
+function startSinking(e) {
+  e.sink = T + SINK_SECONDS; /* the game time when it is fully gone */
+  const body = e.body;
+  body.collisionFilterMask = 0;
+  body.type = CANNON.Body.KINEMATIC;
+  body.allowSleep = false;
+  body.wakeUp();
+  body.angularVelocity.setZero();
+  body.velocity.set(0, -0.14, 0);
+  wakeNeighbors(body.position, 0.4); /* anything resting on it should fall */
+}
+function tickSinking() {
+  for (let i = ents.length - 1; i >= 0; i--) {
+    const e = ents[i];
+    if (e.sink > 0 && T >= e.sink) removeEnt(e);
   }
 }
 
@@ -1816,7 +2163,7 @@ const CAT = {
     n: "Crate",
     v: 40,
     m: 6,
-    hp: 50,
+    hp: 65,
     parts: [
       P(0, 0.02, 0, 0.25, 0.02, 0.25, "wood", 0xb98a52),
       P(0, 0.48, 0, 0.25, 0.02, 0.25, "wood", 0xb98a52),
@@ -1830,7 +2177,7 @@ const CAT = {
     n: "Chair",
     v: 80,
     m: 5,
-    hp: 40,
+    hp: 70,
     parts: [
       P(0, 0.45, 0, 0.21, 0.02, 0.21, "wood", 0x8a5a2b),
       P(-0.18, 0.215, -0.18, 0.02, 0.215, 0.02, "wood", 0x70451f),
@@ -1846,7 +2193,7 @@ const CAT = {
     n: "Table",
     v: 120,
     m: 18,
-    hp: 110,
+    hp: 130,
     parts: [
       P(0, h - 0.025, 0, w, 0.025, d, "wood", c),
       P(-w + 0.05, (h - 0.05) / 2, -d + 0.05, 0.03, (h - 0.05) / 2, 0.03, "wood", 0x6e4722),
@@ -1859,7 +2206,7 @@ const CAT = {
     n: "Flat screen",
     v: 150,
     m: 8,
-    hp: 38,
+    hp: 60,
     thr: 5,
     parts: [
       P(0, 0.5, -0.02, 0.52, 0.31, 0.018, "plastic", 0x18191b),
@@ -1872,7 +2219,7 @@ const CAT = {
     n: "Old monitor",
     v: 100,
     m: 9,
-    hp: 42,
+    hp: 60,
     thr: 5.5,
     parts: [
       P(0, 0.2, -0.02, 0.21, 0.2, 0.2, "plastic", 0xd6cfb8),
@@ -1891,7 +2238,7 @@ const CAT = {
     n: "Laptop",
     v: 80,
     m: 1.8,
-    hp: 20,
+    hp: 50,
     thr: 5,
     parts: [
       P(0, 0.01, 0, 0.16, 0.01, 0.11, "plastic", 0x8d9196),
@@ -1903,7 +2250,7 @@ const CAT = {
     n: "Printer",
     v: 90,
     m: 7,
-    hp: 48,
+    hp: 60,
     parts: [
       P(0, 0.11, 0, 0.22, 0.11, 0.18, "plastic", 0xdad9d2),
       P(0, 0.235, 0, 0.22, 0.015, 0.18, "plastic", 0x35363a),
@@ -1915,7 +2262,7 @@ const CAT = {
     n: "Microwave",
     v: 90,
     m: 10,
-    hp: 55,
+    hp: 75,
     thr: 7,
     parts: [
       P(0, 0.01, 0, 0.25, 0.01, 0.18, "metal", 0xc9ccd0),
@@ -1932,7 +2279,7 @@ const CAT = {
     n: "Lamp",
     v: 60,
     m: 5,
-    hp: 28,
+    hp: 45,
     thr: 6,
     parts: [
       P(0, 0.02, 0, 0.16, 0.02, 0.16, "metal", 0x2a2b2e, "cyl"),
@@ -1945,7 +2292,7 @@ const CAT = {
     n: "Guitar",
     v: 70,
     m: 2.5,
-    hp: 26,
+    hp: 50,
     thr: 6,
     parts: [
       P(0, 0.05, 0, 0.17, 0.05, 0.22, "wood", 0xb5651d),
@@ -1968,7 +2315,7 @@ const CAT = {
     n: "Water cooler",
     v: 100,
     m: 14,
-    hp: 42,
+    hp: 60,
     thr: 6,
     splash: 90,
     parts: [
@@ -2202,6 +2549,9 @@ const DECO = {
     3: [D("box", 0.08, 0, 0, 0.95, 0.72, 0.97, 0xf5f1e6, "paper")],
   },
 };
+/* furniture loses one part at a time before it gives; electronics throw sparks when hurt */
+const LOOSE_ITEMS = new Set(["Chair", "Table", "Crate", "File cabinet", "Lamp", "Guitar", "Microwave"]);
+const SPARKY_ITEMS = new Set(["Flat screen", "Old monitor", "Laptop", "Printer", "Microwave", "Keyboard"]);
 function dressParts(def) {
   const table = DECO[def.n];
   if (!table) return;
@@ -2227,6 +2577,8 @@ function spawn(def, x, y, z, yaw = 0, o = {}) {
     mounted: o.mounted,
     splash: def.splash,
     splashC: def.splashC,
+    loose: LOOSE_ITEMS.has(def.n),
+    sparks: SPARKY_ITEMS.has(def.n),
   });
   roomTotal += def.v;
   roomProps++;
@@ -2378,6 +2730,7 @@ function buildRoom(id) {
   ents = [];
   pending = [];
   decals = [];
+  cracks = [];
   camTrack = { ts: [], d: [] };
   evSnd = [];
   evSwing = [];
@@ -2604,6 +2957,88 @@ function updateAim() {
   setT("aimName", held ? "" : aim ? aim.name || "Chunk" : "");
   setT("bGrab", held ? "DROP" : "GRAB");
   setT("bSmash", held ? "THROW" : "SMASH");
+}
+/* ---- rage: smashing fills the meter; a full meter buys one huge slam ---- */
+let rage = 0;
+const RAGE_SWING = { n: "RAGE", style: 1, time: 0.75, hit: 0.55 };
+const RAGE_RADIUS = 2.8;
+let rageLockUntil = 0; /* the slam's own wreckage does not refill the meter */
+function addRage(amount) {
+  if (T < rageLockUntil) return;
+  rage = Math.min(100, rage + amount);
+}
+function rageReady() {
+  return rage >= 100;
+}
+let rageShown = -1;
+function showRage() {
+  if (rage === rageShown) return;
+  rageShown = rage;
+  const bar = $("rageBar");
+  bar.firstElementChild.style.width = rage + "%";
+  bar.classList.toggle("full", rageReady());
+  document.body.classList.toggle("rage", rageReady());
+}
+function startRageSwing() {
+  if (!rageReady() || swing || held || state !== "play") return;
+  started();
+  rage = 0;
+  rageLockUntil = T + 3;
+  swing = { t: 0, tool: RAGE_SWING, done: false, rage: true };
+  evSwing.push({ t: T, tool: 1 });
+  play("whoosh", 1, camera.position.x, camera.position.y, camera.position.z);
+}
+/* where the slam lands: what you are looking at, or the floor just ahead */
+function rageCenter() {
+  camera.getWorldDirection(fwd);
+  const hit = cast(fwd, 2.4);
+  if (hit) return hit.pt;
+  return new THREE.Vector3(camera.position.x + fwd.x * 1.8, 0.05, camera.position.z + fwd.z * 1.8);
+}
+function rageBlast(e, center) {
+  const p = e.body.position;
+  const away = new THREE.Vector3(p.x - center.x, p.y - center.y, p.z - center.z);
+  const dist = away.length();
+  if (dist > RAGE_RADIUS) return;
+  const strength = 1 - dist / RAGE_RADIUS;
+  away.y = Math.abs(away.y) + 0.6;
+  away.normalize();
+  unmount(e);
+  e.body.wakeUp();
+  const push = Math.min(220, e.mass * 14) * strength;
+  e.body.applyImpulse(new CANNON.Vec3(away.x * push, away.y * push, away.z * push));
+  /* hit it on the side that faces the slam */
+  const facing = new THREE.Vector3(p.x - away.x * e.maxH, p.y - away.y * e.maxH, p.z - away.z * e.maxH);
+  damage(e, 260 * strength, facing, away, "tool", 30 + 30 * strength);
+}
+function doRageSlam() {
+  const center = rageCenter();
+  for (const e of ents.slice()) if (!e.dead && !e.held && !(e.sink > 0)) rageBlast(e, center);
+  rageEffects(center);
+  save.stats.rages = (save.stats.rages || 0) + 1;
+  award("rage");
+}
+function rageEffects(center) {
+  shake = Math.max(shake, 0.16);
+  freeze = 0.08;
+  slow = 1;
+  flash(0.5);
+  buzz(140);
+  play("wall", 1, center.x, center.y, center.z);
+  play("metal", 0.7, center.x, center.y, center.z);
+  burst(center.x, center.y, center.z, 30, 0xb5b5ae, 2.2, 0.2, 1.8, null, true);
+  burst(center.x, center.y, center.z, 40, 0xffc45a, 6, 0.03, 0.6);
+  if (center.y < 0.4) decal(new THREE.Vector3(center.x, 0, center.z), new THREE.Vector3(0, 1, 0), 1.3);
+}
+/* ---- slow motion you switch on yourself ---- */
+let slowOn = false;
+function setSlow(on) {
+  slowOn = on;
+  $("bSlow").classList.toggle("on", on);
+  document.body.classList.toggle("slowmo", on);
+}
+function isSlowed() {
+  return slowOn || slow > 0;
 }
 function startSwing() {
   if (swing || swingCd > 0 || held) return;
@@ -2921,6 +3356,10 @@ padBtn("bSmash", smashDown, smashUp);
 padBtn("bGrab", () => {
   if (state === "play") grab();
 });
+padBtn("bRage", startRageSwing);
+$("bSlow").onclick = () => {
+  if (state === "play") setSlow(!slowOn);
+};
 padBtn("bTool", () => {
   if (state === "play" && !held) setTool(toolI + 1);
 });
@@ -2937,6 +3376,8 @@ addEventListener("keydown", (e) => {
       e.preventDefault();
       smashDown();
     } else if (e.code === "KeyR") enterReplay();
+    else if (e.code === "KeyG") startRageSwing();
+    else if (e.code === "KeyT") setSlow(!slowOn);
     else if (e.code === "Escape" || e.code === "KeyP") pause();
   } else if (state === "pause" && (e.code === "Escape" || e.code === "KeyP")) resume();
   else if (state === "replay") {
@@ -3032,6 +3473,7 @@ function onBroken(e, pt, src, power) {
     bestCombo = Math.max(bestCombo, combo);
     const pts = Math.round(e.value * mult());
     score += pts;
+    addRage(4 + e.value / 12);
     pop("+" + pts, pt, e.value >= 80);
     if (src === "throw") throwsKills++;
     if (TOOLS[toolI].style !== 1 && src === "tool") sledgeOnly = false;
@@ -3046,6 +3488,7 @@ function onBroken(e, pt, src, power) {
     if (propsLeft <= 0) allBroken();
   } else {
     score += 2;
+    addRage(0.15);
     comboT = Math.max(comboT, 1.2);
   }
 }
@@ -3093,7 +3536,52 @@ const fmt = (s) => {
   const m = Math.floor(s / 60);
   return m + ":" + String(Math.floor(s % 60)).padStart(2, "0") + "." + Math.floor((s * 10) % 10);
 };
+/* ---- the Game Shelf counts plays from a list saved under this key ---- */
+const SHELF_KEY = "smash_games";
+let roundStartedAt = Date.now(),
+  playRecorded = false;
+function readShelfPlays() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SHELF_KEY));
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+/* Write one line for this round, only if something was actually smashed.
+   Called again later in the same round, it updates that line instead of adding another. */
+let savedScore = -1;
+function recordPlay() {
+  if (score <= 0 || score === savedScore) return;
+  const now = Date.now();
+  const play = {
+    start: roundStartedAt,
+    end: now,
+    durationMs: now - roundStartedAt,
+    won: true,
+    solo: true,
+    winner: null,
+    draw: true,
+    score,
+    room: roomId,
+    mode,
+  };
+  try {
+    const list = readShelfPlays();
+    const last = list[list.length - 1];
+    if (playRecorded && last && last.start === roundStartedAt) list[list.length - 1] = play;
+    else list.push(play);
+    localStorage.setItem(SHELF_KEY, JSON.stringify(list.slice(-300)));
+    playRecorded = true;
+    savedScore = score;
+  } catch (e) {}
+}
+addEventListener("pagehide", recordPlay);
 function newGame() {
+  recordPlay();
+  roundStartedAt = Date.now();
+  playRecorded = false;
+  savedScore = -1;
   buildRoom(save.room);
   mode = save.mode;
   score = 0;
@@ -3115,6 +3603,10 @@ function newGame() {
   shake = 0;
   freeze = 0;
   slow = 0;
+  rage = 0;
+  rageLockUntil = 0;
+  setSlow(false);
+  showRage();
   setTool(0);
   $("pops").innerHTML = "";
   save.stats.rounds++;
@@ -3132,6 +3624,7 @@ function setState(s) {
   $("repTag").classList.toggle("show", s === "replay");
   $("ovInfo").classList.remove("show");
   if (s !== "play") {
+    setSlow(false);
     charging = 0;
     $("charge").style.display = "none";
     for (const k in keys) keys[k] = 0;
@@ -3182,12 +3675,16 @@ function allBroken() {
     );
     play("ding", 1, 0, 0, 0);
     award("clear");
+    recordPlay();
   } else award("clear");
 }
 function endRound() {
   if (roundDone) return;
   roundDone = true;
   running = false;
+  setSlow(false);
+  slow = 0;
+  recordPlay();
   play(mode === "timed" ? "horn" : "ding", 1, camera.position.x, camera.position.y, camera.position.z);
   const key = roomId + "." + mode;
   const prev = save.best[key];
@@ -3232,6 +3729,7 @@ const BADGES = {
   three: ["Full Send", "Three stars in 60 Seconds"],
   fast: ["Demolition Permit", "Total Wreck in under 90 seconds"],
   thousand: ["Frequent Smasher", "Break 1,000 things, all time"],
+  rage: ["Seeing Red", "Fill the rage meter and let it go"],
   tour: ["Tour of Destruction", "Clear all three rooms"],
 };
 function award(id) {
@@ -3270,7 +3768,7 @@ function play(kind, a, x, y, z, rate) {
     }
   }
   if (rate == null && !settling) evSnd.push({ t: T, k: kind, a, x, y, z });
-  sfx(kind, a, pan, rate || 1);
+  sfx(kind, a, pan, rate || (isSlowed() ? 0.55 : 1));
 }
 
 /* ============ replay ============ */
@@ -3367,6 +3865,7 @@ function exitReplay() {
       r.o.quaternion.set(r.d[a + 3], r.d[a + 4], r.d[a + 5], r.d[a + 6]);
     }
   }
+  for (const c of cracks) c.o.visible = true;
   pMat.uniforms.uT.value = T;
   avatar.visible = false;
   if (rp.from === "results") setState("results");
@@ -3385,6 +3884,7 @@ function applyReplay(t) {
     r.o.visible = vis;
     if (vis) r.cur = trackSample(r.ts, r.d, t, r.cur, r.o.position, r.o.quaternion);
   }
+  for (const c of cracks) c.o.visible = c.born <= t;
   pMat.uniforms.uT.value = t;
   const cp = _p3,
     cq = _q3;
@@ -3604,7 +4104,7 @@ $("rpClip").onclick = () => {
       const blob = new Blob(chunks, { type: type.split(";")[0] });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "smithereens-clip." + (type.includes("mp4") ? "mp4" : "webm");
+      a.download = "smash-clip." + (type.includes("mp4") ? "mp4" : "webm");
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -3640,17 +4140,20 @@ const cq = new THREE.Quaternion(),
 function stepPlay(dt) {
   movePlayer(dt);
   tickCombo(dt);
-  const simDt = dt * timeScale(dt);
-  tickRoundClock(simDt);
+  const scale = timeScale(dt);
+  const simDt = dt * scale;
+  tickRoundClock(scale === 0 ? 0 : dt);
   tickThrowCharge(dt);
   tickSwing(dt);
   stepPhysics(simDt);
+  tickSinking();
   syncMeshesToBodies();
   placeCamera(dt);
   recordTape();
   pMat.uniforms.uT.value = T;
   updateAim();
   hud();
+  showRage();
   updateArrows();
   showResultsWhenDue();
 }
@@ -3687,7 +4190,7 @@ function movePlayer(dt) {
 function tickCombo(dt) {
   if (swingCd > 0) swingCd -= dt;
   if (comboT > 0) {
-    comboT -= dt;
+    comboT -= slowOn ? dt * 0.3 : dt; /* in your own slow motion the chain window slows too */
     if (comboT <= 0) combo = 0;
   }
 }
@@ -3697,12 +4200,10 @@ function timeScale(dt) {
     freeze -= dt;
     return 0;
   }
-  if (slow > 0) {
-    slow -= dt;
-    return 0.3;
-  }
-  return 1;
+  if (slow > 0) slow -= dt;
+  return isSlowed() ? 0.3 : 1;
 }
+/* the round clock runs on real time, so slow motion never buys extra seconds */
 function tickRoundClock(simDt) {
   if (!running || roundDone) return;
   if (mode === "timed") {
@@ -3725,7 +4226,8 @@ function tickSwing(dt) {
     swing.t += dt / swing.tool.time;
     if (!swing.done && swing.t >= swing.tool.hit) {
       swing.done = true;
-      doHit(swing.tool);
+      if (swing.rage) doRageSlam();
+      else doHit(swing.tool);
     }
     if (swing.t >= 1) {
       swingCd = 0.04;
@@ -3733,7 +4235,7 @@ function tickSwing(dt) {
       if (smashHeld && !held && !isTouch && keys.Space) startSwing();
     }
   }
-  swingPose(TOOLS[toolI].style, swing ? swing.t : 0, vm);
+  swingPose(swing ? swing.tool.style : TOOLS[toolI].style, swing ? swing.t : 0, vm);
 }
 function stepPhysics(simDt) {
   if (simDt > 0) {
@@ -3957,8 +4459,18 @@ function howHtml() {
     (isTouch
       ? "<li>Drag the left side of the screen to walk. Drag the right side to look.</li><li>SMASH swings your tool. TOOL swaps bat, sledgehammer and crowbar.</li><li>Aim at something small, tap GRAB, then hold THROW to wind up and let go.</li>"
       : "<li>Click the room to lock the mouse. WASD walks, the mouse looks.</li><li>Left click or Space swings. Q or 1, 2, 3 swaps bat, sledgehammer and crowbar.</li><li>Aim at something small, press E or right click to grab it, hold left click to wind up, let go to throw.</li><li>R opens the replay. P or Esc pauses.</li>") +
-    (canFull ? (isTouch ? "<li>FULL SCREEN in the menu hides the browser bars and turns the game sideways.</li>" : "<li>FULL SCREEN in the menu hides the browser bars. Esc leaves full screen, so pause with P.</li>") : isStandalone ? "" : "<li>For full screen on this device, add the game to your Home Screen and open it from there.</li>") +
-    "<li>Glass and plates break when they hit things. Wood and plastic need a tool. Metal only comes apart.</li><li>Break things back to back to build a combo.</li><li>REPLAY plays your last 100 seconds in slow motion. Drag to orbit, pinch or scroll to zoom, and SAVE CLIP makes a video.</li></ul>"
+    (canFull
+      ? isTouch
+        ? "<li>FULL SCREEN in the menu hides the browser bars and turns the game sideways.</li>"
+        : "<li>FULL SCREEN in the menu hides the browser bars. Esc leaves full screen, so pause with P.</li>"
+      : isStandalone
+        ? ""
+        : "<li>For full screen on this device, add the game to your Home Screen and open it from there.</li>") +
+    "<li>Glass and plates break when they hit things. Wood and plastic need a tool. Metal only comes apart.</li><li>Break things back to back to build a combo.</li><li>Smashing fills the red rage meter. When it is full, " +
+    (isTouch ? "tap RAGE" : "press G") +
+    " for one huge slam.</li><li>" +
+    (isTouch ? "SLOW" : "SLOW or the T key") +
+    " turns slow motion on and off while you play. The round clock keeps real time.</li><li>REPLAY plays your last 100 seconds in slow motion. Drag to orbit, pinch or scroll to zoom, and SAVE CLIP makes a video.</li></ul>"
   );
 }
 function badgesHtml() {
@@ -4078,6 +4590,7 @@ $("bBadges").onclick = () => {
 $("bSet").onclick = () => openSet();
 $("bShelf").onclick = $("pShelf").onclick = () => {
   persist();
+  recordPlay();
   location.href = "../index.html";
 };
 $("badge").onclick = $("badge2").onclick = checkUpdate;
@@ -4120,8 +4633,14 @@ $("rMenu").onclick = () => {
 };
 
 /* ============ full screen ============ */
-const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-const isStandalone = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches));
+const canFull = !!(
+  document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen
+);
+const isStandalone = !!(
+  navigator.standalone ||
+  (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
+  (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches)
+);
 function fullEl() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
@@ -4234,7 +4753,35 @@ window.__rr = {
           40,
         );
   },
+  softHit: (e, dmg) => {
+    const p = e.parts[Math.floor(e.parts.length / 2)].p;
+    const w = new THREE.Vector3(p[0], p[1], p[2]).applyQuaternion(
+      new THREE.Quaternion(
+        e.body.quaternion.x,
+        e.body.quaternion.y,
+        e.body.quaternion.z,
+        e.body.quaternion.w,
+      ),
+    );
+    return damage(
+      e,
+      dmg,
+      new THREE.Vector3(e.body.position.x + w.x, e.body.position.y + w.y, e.body.position.z + w.z),
+      new THREE.Vector3(0, 0, -1),
+      "tool",
+      20,
+    );
+  },
   world: () => world,
+  hitOne: (e) =>
+    damage(
+      e,
+      9999,
+      new THREE.Vector3(e.body.position.x, e.body.position.y, e.body.position.z),
+      new THREE.Vector3(0, 1, 0),
+      "tool",
+      40,
+    ),
   time: (v) => {
     timeLeft = v;
   },
